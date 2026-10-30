@@ -6,6 +6,7 @@
  *
  * @ignore
  */
+import mongoose from 'mongoose';
 import safeJsonStringify from 'safe-json-stringify';
 
 import { Mutex } from 'async-mutex';
@@ -94,9 +95,6 @@ class MongoDB extends EVASBaseRepository {
 			await this._mergeConfiguration(defaultConfiguration);
 
 		// Step 2: Setup the Client
-		let mongoose = await import('mongoose');
-		mongoose = mongoose['default'];
-
 		const MongooseClass = mongoose.Mongoose;
 		this.#mongooseRoot = new MongooseClass();
 		this.#mongooseRoot.set('strictQuery', true);
