@@ -141,12 +141,18 @@ export class Main extends SystemAdminBaseSurface {
 							.required(),
 						date_of_birth: Joi.string()
 							.pattern(/^\d{4}-\d{2}-\d{2}$/)
-							.optional(),
+							.required(),
 						first_name: Joi.string().required(),
-						middle_names: Joi.string().optional(),
+						middle_names: Joi.string().optional().allow(null, ''),
 						last_name: Joi.string().required(),
-						nickname: Joi.string().optional(),
-						locale_id: Joi.string().required()
+						nickname: Joi.string().optional().allow(null, ''),
+						locale_id: Joi.string().required(),
+						gender_id: Joi.string()
+							.guid({
+								version: ['uuidv4', 'uuidv7'],
+								wrapper: false
+							})
+							.required()
 					}).required()
 				}).required()
 			});
@@ -172,15 +178,21 @@ export class Main extends SystemAdminBaseSurface {
 					attributes: Joi.object({
 						mobile_no: Joi.string()
 							.pattern(/^\+\d{12}$/)
-							.optional(),
+							.forbidden(),
 						date_of_birth: Joi.string()
 							.pattern(/^\d{4}-\d{2}-\d{2}$/)
 							.optional(),
 						first_name: Joi.string().optional(),
-						middle_names: Joi.string().optional(),
+						middle_names: Joi.string().optional().allow(null, ''),
 						last_name: Joi.string().optional(),
-						nickname: Joi.string().optional(),
-						locale_id: Joi.string().optional()
+						nickname: Joi.string().optional().allow(null, ''),
+						locale_id: Joi.string().optional(),
+						gender_id: Joi.string()
+							.guid({
+								version: ['uuidv4', 'uuidv7'],
+								wrapper: false
+							})
+							.optional()
 					}).required()
 				}).required()
 			});

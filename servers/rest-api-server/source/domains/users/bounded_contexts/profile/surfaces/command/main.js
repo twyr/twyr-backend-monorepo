@@ -140,13 +140,18 @@ export class Main extends UserBaseSurface {
 							.required(),
 						date_of_birth: Joi.string()
 							.pattern(/^\d{4}-\d{2}-\d{2}$/)
-							.optional(),
+							.required(),
 						first_name: Joi.string().required(),
-						middle_names: Joi.string().optional().allow(null),
+						middle_names: Joi.string().optional().allow(null, ''),
 						last_name: Joi.string().required(),
-						nickname: Joi.string().optional().allow(null),
+						nickname: Joi.string().optional().allow(null, ''),
 						locale_id: Joi.string().required(),
-						gender_id: Joi.string().required(),
+						gender_id: Joi.string()
+							.guid({
+								version: ['uuidv4', 'uuidv7'],
+								wrapper: false
+							})
+							.required(),
 						otp: Joi.string()
 							.length(4)
 							.pattern(/^\d{4}$/)
@@ -175,11 +180,17 @@ export class Main extends UserBaseSurface {
 						.required(),
 					attributes: Joi.object({
 						mobile_no: Joi.any().forbidden(),
-						first_name: Joi.string().optional().allow(null),
-						middle_names: Joi.string().optional().allow(null),
-						last_name: Joi.string().optional().allow(null),
-						nickname: Joi.string().optional().allow(null),
-						locale_id: Joi.string().optional().allow(null)
+						first_name: Joi.string().optional(),
+						middle_names: Joi.string().optional().allow(null, ''),
+						last_name: Joi.string().optional(),
+						nickname: Joi.string().optional().allow(null, ''),
+						gender_id: Joi.string()
+							.guid({
+								version: ['uuidv4', 'uuidv7'],
+								wrapper: false
+							})
+							.optional(),
+						locale_id: Joi.string().optional()
 					}).required()
 				}).required()
 			});
