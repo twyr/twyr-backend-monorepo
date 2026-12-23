@@ -365,8 +365,8 @@ import safeJsonStringify from 'safe-json-stringify';
 
 import { Mutex } from 'async-mutex';
 // import helmet from 'koa-helmet';
-
 import { v4 as uuidv4 } from 'uuid';
+import { TimeUnit } from '@valkey/valkey-glide';
 
 import { EVASBaseIngressSurface } from '@twyr/framework-classes';
 import { EVASBaseFactory } from '@twyr/framework-classes';
@@ -584,13 +584,35 @@ class RestApi extends EVASBaseIngressSurface {
 		});
 
 		// Step 3.8: Sessions
-		let koaSessionRedisStore = await import('koa-redis');
-		koaSessionRedisStore = koaSessionRedisStore['default'];
-
-		sessionConfig.store = koaSessionRedisStore({
-			client: cache,
-			duplicate: false
-		});
+		sessionConfig.store = {
+			async get(key) {
+				const data = await cache.get(key);
+				if (!data) return null;
+				try {
+					return JSON.parse(data);
+				} catch {
+					return null;
+				}
+			},
+			async set(key, sess, maxAge) {
+				const payload = JSON.stringify(sess);
+				const ttlSeconds =
+					typeof maxAge === 'number' ? Math.ceil(maxAge / 1000) : 0;
+				if (ttlSeconds > 0) {
+					await cache.set(key, payload, {
+						expiry: {
+							type: TimeUnit.Seconds,
+							count: ttlSeconds
+						}
+					});
+				} else {
+					await cache.set(key, payload);
+				}
+			},
+			async destroy(key) {
+				await cache.del([key]);
+			}
+		};
 
 		let koaSession = await import('koa-session');
 		koaSession = koaSession['default'](sessionConfig, this.#koaApp);

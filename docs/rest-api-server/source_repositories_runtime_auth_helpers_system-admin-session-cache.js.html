@@ -351,6 +351,7 @@
 						<article>
 							<pre class="prettyprint source linenums"><code>/* eslint-disable no-useless-assignment */
 import safeJsonStringify from 'safe-json-stringify';
+import { TimeUnit } from '@valkey/valkey-glide';
 
 const SESSION_CACHE_TIMEOUT_DEVELOPMENT = 3_600;
 const SESSION_CACHE_TIMEOUT_PRODUCTION = 86_400;
@@ -497,18 +498,15 @@ const getSystemAdminDetails = async function getSystemAdminDetails(
 	cachedUser['primary_locale'] = primaryLocale;
 
 	// Step 6: Cache the assembled snapshot with the environment-specific expiry.
-	const cacheMulti = await cacheRepository.multi();
-	cacheMulti.set(
-		`twyr!entity!value!aggregate!${userRole}!${userId}!basics`,
-		safeJsonStringify(cachedUser)
-	);
-	cacheMulti.expire(
-		`twyr!entity!value!aggregate!${userRole}!${userId}!basics`,
-		global.serverEnvironment === 'development'
-			? SESSION_CACHE_TIMEOUT_DEVELOPMENT
-			: SESSION_CACHE_TIMEOUT_PRODUCTION
-	);
-	await cacheMulti.exec();
+	await cacheRepository.set(cacheKey, safeJsonStringify(cachedUser), {
+		expiry: {
+			type: TimeUnit.Seconds,
+			count:
+				global.serverEnvironment === 'development'
+					? SESSION_CACHE_TIMEOUT_DEVELOPMENT
+					: SESSION_CACHE_TIMEOUT_PRODUCTION
+		}
+	});
 
 	return cachedUser;
 };

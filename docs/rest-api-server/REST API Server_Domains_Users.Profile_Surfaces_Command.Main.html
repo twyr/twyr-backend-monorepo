@@ -668,7 +668,7 @@
 											<p class="tag-source">
 												<a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html" class="button">View Source</a>
 												<span>
-													<a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html">source/domains/users/bounded_contexts/profile/surfaces/command/main.js</a>, <a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html#line201">line 201</a>
+													<a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html">source/domains/users/bounded_contexts/profile/surfaces/command/main.js</a>, <a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html#line208">line 208</a>
 												</span>
 											</p>
 										</dl>
@@ -687,11 +687,11 @@
 											</div>
 										</div>
 										<h5>Example</h5>
-										<pre class="prettyprint"><code>// Given the following input data [./servers/curl_example_data/api_v1_users_profile_create.json]:
-// Invocation configuration [./servers/curl_example_data/api_v1_users_profile_create.curl]:
-$ curl -X POST -H "Content-Type: application/json" -d @./servers/curl_example_data/api_v1_users_profile_create.json "${base_url}/api/v1/users/profile/create"
+										<pre class="prettyprint"><code>// Given the following input data [./curl_example_data/rest-api-server/api_v1_users_profile_create.json]:
+// Invocation configuration [./curl_example_data/rest-api-server/api_v1_users_profile_create.curl]:
+$ curl -X POST -H "Content-Type: application/json" -d @./curl_example_data/rest-api-server/api_v1_users_profile_create.json "${base_url}/api/v1/users/profile/create"
 // Equivalent invocation using the configuration file:
-$ curl --config ./servers/curl_example_data/api_v1_users_profile_create.curl "${base_url}/api/v1/users/profile/create"</code></pre>
+$ curl --config ./curl_example_data/rest-api-server/api_v1_users_profile_create.curl "${base_url}/api/v1/users/profile/create"</code></pre>
 									</div>
 									<div class="member">
 										<h4 class="name" id="updateProfile">
@@ -738,7 +738,7 @@ $ curl --config ./servers/curl_example_data/api_v1_users_profile_create.curl "${
 											<p class="tag-source">
 												<a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html" class="button">View Source</a>
 												<span>
-													<a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html">source/domains/users/bounded_contexts/profile/surfaces/command/main.js</a>, <a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html#line277">line 277</a>
+													<a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html">source/domains/users/bounded_contexts/profile/surfaces/command/main.js</a>, <a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html#line284">line 284</a>
 												</span>
 											</p>
 										</dl>
@@ -757,11 +757,11 @@ $ curl --config ./servers/curl_example_data/api_v1_users_profile_create.curl "${
 											</div>
 										</div>
 										<h5>Example</h5>
-										<pre class="prettyprint"><code>// Given the following input data [./servers/curl_example_data/api_v1_users_profile_update.json]:
-// Invocation configuration [./servers/curl_example_data/api_v1_users_profile_update.curl]:
-$ curl -X PATCH -H "Content-Type: application/json" -b ./cookies.txt -d @./servers/curl_example_data/api_v1_users_profile_update.json "${base_url}/api/v1/users/profile/update"
+										<pre class="prettyprint"><code>// Given the following input data [./curl_example_data/rest-api-server/api_v1_users_profile_update.json]:
+// Invocation configuration [./curl_example_data/rest-api-server/api_v1_users_profile_update.curl]:
+$ curl -X PATCH -H "Content-Type: application/json" -b ./cookies.txt -d @./curl_example_data/rest-api-server/api_v1_users_profile_update.json "${base_url}/api/v1/users/profile/update"
 // Equivalent invocation using the configuration file:
-$ curl --config ./servers/curl_example_data/api_v1_users_profile_update.curl "${base_url}/api/v1/users/profile/update"</code></pre>
+$ curl --config ./curl_example_data/rest-api-server/api_v1_users_profile_update.curl "${base_url}/api/v1/users/profile/update"</code></pre>
 									</div>
 									<div class="member">
 										<h4 class="name" id="deleteProfile">
@@ -806,7 +806,7 @@ $ curl --config ./servers/curl_example_data/api_v1_users_profile_update.curl "${
 											<p class="tag-source">
 												<a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html" class="button">View Source</a>
 												<span>
-													<a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html">source/domains/users/bounded_contexts/profile/surfaces/command/main.js</a>, <a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html#line354">line 354</a>
+													<a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html">source/domains/users/bounded_contexts/profile/surfaces/command/main.js</a>, <a href="source_domains_users_bounded_contexts_profile_surfaces_command_main.js.html#line361">line 361</a>
 												</span>
 											</p>
 										</dl>
@@ -825,10 +825,10 @@ $ curl --config ./servers/curl_example_data/api_v1_users_profile_update.curl "${
 											</div>
 										</div>
 										<h5>Example</h5>
-										<pre class="prettyprint"><code>// Invocation configuration [./servers/curl_example_data/api_v1_users_profile_delete.curl]:
+										<pre class="prettyprint"><code>// Invocation configuration [./curl_example_data/rest-api-server/api_v1_users_profile_delete.curl]:
 $ curl -X DELETE -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/users/profile/delete"
 // Equivalent invocation using the configuration file:
-$ curl --config ./servers/curl_example_data/api_v1_users_profile_delete.curl "${base_url}/api/v1/users/profile/delete"</code></pre>
+$ curl --config ./curl_example_data/rest-api-server/api_v1_users_profile_delete.curl "${base_url}/api/v1/users/profile/delete"</code></pre>
 									</div>
 								</div>
 							</div>

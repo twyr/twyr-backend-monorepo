@@ -525,10 +525,10 @@ export class Main extends BaseSurface {
 	 * Writes HTTP 200 to indicate that the REST server is responding.
 	 *
 	 * @example
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_health.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_health.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" "${base_url}/api/v1/health/"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_health.curl "${base_url}/api/v1/health/"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_health.curl "${base_url}/api/v1/health/"
 	 */
 	async #ok(ctxt) {
 		// Return a successful health-check status.

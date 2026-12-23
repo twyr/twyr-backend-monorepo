@@ -1,4 +1,4 @@
-cloc|github.com/AlDanial/cloc v 1.96  T=0.20 s (751.8 files/s, 414167.6 lines/s)
+cloc|github.com/AlDanial/cloc v 1.96  T=0.20 s (741.8 files/s, 408673.1 lines/s)
 --- | ---
 
 File|blank|comment|code
@@ -15,7 +15,7 @@ File|blank|comment|code
 ./knex_migrations/seeds/001-country-codes-seed.cjs|1|8|1717
 ./knex_migrations/seeds/003-country-codes-by-locale-seed-bn-BD.cjs|4|16|1264
 ./knex_migrations/seeds/003-country-codes-by-locale-seed-gu-IN.cjs|4|16|1264
-./tests/jsonapi-boundaries.spec.cjs|18|2|624
+./tests/jsonapi-boundaries.spec.cjs|18|2|628
 ./knex_migrations/seeds/008-master-data-by-locale-seed-ta-IN.cjs|24|20|577
 ./knex_migrations/seeds/008-master-data-by-locale-seed-ml-IN.cjs|24|19|570
 ./knex_migrations/seeds/008-master-data-by-locale-seed-te-IN.cjs|24|20|570
@@ -36,33 +36,34 @@ File|blank|comment|code
 ./knex_migrations/seeds/003-country-codes-by-locale-seed-en-IN.cjs|6|19|429
 ./knex_migrations/migrations/20221213119018-master-table-schema.cjs|49|7|427
 ./knex_migrations/seeds/003-country-codes-by-locale-seed-mr-IN.cjs|6|19|421
-./source/ingress_surfaces/rest_api/index.js|90|375|358
+./source/ingress_surfaces/rest_api/index.js|88|375|382
 ./knex_migrations/seeds/002-locales-seed.cjs|17|74|330
 ./knex_migrations/migrations/20260330093000-system-admin-schema.cjs|22|0|325
 ./knex_migrations/migrations/20260316090000-user-schema.cjs|22|0|312
-./source/domains/system_admin/bounded_contexts/session_manager/surfaces/command/main.js|56|373|310
-./source/domains/users/bounded_contexts/session_manager/surfaces/command/main.js|56|373|310
+./source/domains/system_admin/bounded_contexts/session_manager/surfaces/command/main.js|56|373|311
+./source/domains/users/bounded_contexts/session_manager/surfaces/command/main.js|56|373|311
 ./source/bounded_contexts/masterdata/middlewares/masterdata.js|51|311|279
-./tests/optional-chaining.spec.cjs|19|0|275
+./tests/optional-chaining.spec.cjs|19|0|276
 ./tests/cors.spec.cjs|11|2|268
 ./source/domains/system_admin/bounded_contexts/profile/surfaces/command/contact.js|39|323|254
 ./source/domains/users/bounded_contexts/profile/surfaces/command/contact.js|39|323|254
-./source/domains/system_admin/bounded_contexts/session_manager/middlewares/session.js|54|276|234
-./source/domains/users/bounded_contexts/session_manager/middlewares/session.js|54|276|231
+./source/domains/system_admin/bounded_contexts/session_manager/middlewares/session.js|53|276|241
+./source/domains/users/bounded_contexts/session_manager/middlewares/session.js|53|276|238
 ./source/domains/system_admin/bounded_contexts/profile/surfaces/command/locale.js|39|323|222
 ./source/domains/users/bounded_contexts/profile/surfaces/command/locale.js|39|323|222
+./source/domains/system_admin/bounded_contexts/profile/surfaces/command/main.js|37|264|219
+./source/domains/users/bounded_contexts/profile/surfaces/command/main.js|37|263|217
 ./source/repositories/runtime/message_i18n/index.js|50|287|216
-./source/domains/users/bounded_contexts/profile/surfaces/command/main.js|37|263|210
-./source/domains/system_admin/bounded_contexts/profile/surfaces/command/main.js|37|264|207
 ./source/repositories/runtime/sql_database/index.js|47|260|180
-./package.json|0|0|178
+./package.json|0|0|177
 ./source/bounded_contexts/masterdata/surfaces/query/main.js|40|385|177
 ./source/domains/system_admin/bounded_contexts/profile/middlewares/contacts.js|30|263|173
 ./source/domains/system_admin/bounded_contexts/profile/middlewares/locales.js|30|263|173
 ./source/domains/users/bounded_contexts/profile/middlewares/contacts.js|30|263|173
 ./source/domains/users/bounded_contexts/profile/middlewares/locales.js|30|263|173
-./source/repositories/runtime/auth/helpers/system-admin-session-cache.js|15|15|149
-./source/repositories/runtime/auth/helpers/user-session-cache.js|16|8|149
+./source/repositories/runtime/cache/index.js|34|177|152
+./source/repositories/runtime/auth/helpers/system-admin-session-cache.js|15|15|147
+./source/repositories/runtime/auth/helpers/user-session-cache.js|16|8|147
 ./source/repositories/runtime/logger/index.js|36|174|146
 ./base_classes/domain.js|45|201|144
 ./knex_migrations/seeds/109-system-admin-messages-by-locale-seed-ta-IN.cjs|5|0|133
@@ -78,8 +79,7 @@ File|blank|comment|code
 ./source/domains/system_admin/base_classes/middleware.js|29|131|127
 ./knex_migrations/seeds/101-user-seed.cjs|12|0|125
 ./knex_migrations/seeds/102-system-admin-seed.cjs|12|0|125
-./source/repositories/runtime/cache/index.js|42|245|125
-./source/repositories/runtime/mongodb/index.js|35|192|124
+./source/repositories/runtime/mongodb/index.js|34|192|123
 ./base_classes/surface.js|38|297|122
 ./source/domains/users/base_classes/middleware.js|29|131|118
 ./source/domains/system_admin/bounded_contexts/session_manager/event_handlers/session.js|31|200|114
@@ -156,14 +156,14 @@ File|blank|comment|code
 ./base_classes/objection-model.cjs|2|20|7
 ./.lintstagedrc.json|0|0|5
 --------|--------|--------|--------
-SUM:|2759|14688|66287
-cloc|github.com/AlDanial/cloc v 1.96  T=0.20 s (751.8 files/s, 414167.6 lines/s)
+SUM:|2746|14620|66372
+cloc|github.com/AlDanial/cloc v 1.96  T=0.20 s (741.8 files/s, 408673.1 lines/s)
 --- | ---
 
 Language|files|blank|comment|code
 :-------|-------:|-------:|-------:|-------:
-JavaScript|146|2754|14688|65987
-JSON|5|3|0|284
+JavaScript|146|2741|14620|66073
+JSON|5|3|0|283
 Markdown|1|2|0|16
 --------|--------|--------|--------|--------
-SUM:|152|2759|14688|66287
+SUM:|152|2746|14620|66372

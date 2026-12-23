@@ -576,15 +576,15 @@ export class Main extends BaseSurface {
 	 * Requires a session authorized by the `registered` RBAC middleware.
 	 *
 	 * @example
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_masterdata_contact_types.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_masterdata_contact_types.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/masterdata/contact-types"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_masterdata_contact_types.curl "${base_url}/api/v1/masterdata/contact-types"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_masterdata_contact_types.curl "${base_url}/api/v1/masterdata/contact-types"
 	 *
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_masterdata_contact_types_by_id.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_masterdata_contact_types_by_id.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/masterdata/contact-types/${id}"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_masterdata_contact_types_by_id.curl "${base_url}/api/v1/masterdata/contact-types/${id}"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_masterdata_contact_types_by_id.curl "${base_url}/api/v1/masterdata/contact-types/${id}"
 	 */
 	async #getContactTypes(ctxt) {
 		// Step 1: Fetch the requested master data for the request locale.
@@ -620,15 +620,15 @@ export class Main extends BaseSurface {
 	 * one gender record.
 	 *
 	 * @example
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_masterdata_genders.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_masterdata_genders.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" "${base_url}/api/v1/masterdata/genders"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_masterdata_genders.curl "${base_url}/api/v1/masterdata/genders"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_masterdata_genders.curl "${base_url}/api/v1/masterdata/genders"
 	 *
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_masterdata_genders_by_id.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_masterdata_genders_by_id.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" "${base_url}/api/v1/masterdata/genders/${id}"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_masterdata_genders_by_id.curl "${base_url}/api/v1/masterdata/genders/${id}"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_masterdata_genders_by_id.curl "${base_url}/api/v1/masterdata/genders/${id}"
 	 */
 	async #getGenders(ctxt) {
 		// Step 1: Fetch the requested master data for the request locale.
@@ -664,15 +664,15 @@ export class Main extends BaseSurface {
 	 * The optional `id` path parameter selects one locale code.
 	 *
 	 * @example
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_masterdata_locales.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_masterdata_locales.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" "${base_url}/api/v1/masterdata/locales"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_masterdata_locales.curl "${base_url}/api/v1/masterdata/locales"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_masterdata_locales.curl "${base_url}/api/v1/masterdata/locales"
 	 *
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_masterdata_locales_by_id.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_masterdata_locales_by_id.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" "${base_url}/api/v1/masterdata/locales/${id}"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_masterdata_locales_by_id.curl "${base_url}/api/v1/masterdata/locales/${id}"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_masterdata_locales_by_id.curl "${base_url}/api/v1/masterdata/locales/${id}"
 	 */
 	async #getLocales(ctxt) {
 		// Step 1: Fetch the requested master data for the request locale.
@@ -709,15 +709,15 @@ export class Main extends BaseSurface {
 	 * Requires a session authorized by the `registered` RBAC middleware.
 	 *
 	 * @example
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_masterdata_country_codes.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_masterdata_country_codes.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/masterdata/country-codes"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_masterdata_country_codes.curl "${base_url}/api/v1/masterdata/country-codes"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_masterdata_country_codes.curl "${base_url}/api/v1/masterdata/country-codes"
 	 *
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_masterdata_country_codes_by_iso_code.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_masterdata_country_codes_by_iso_code.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/masterdata/country-codes/${iso_code}"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_masterdata_country_codes_by_iso_code.curl "${base_url}/api/v1/masterdata/country-codes/${iso_code}"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_masterdata_country_codes_by_iso_code.curl "${base_url}/api/v1/masterdata/country-codes/${iso_code}"
 	 */
 	async #getCountryCodes(ctxt) {
 		// Step 1: Fetch the requested master data for the request locale.
@@ -754,15 +754,15 @@ export class Main extends BaseSurface {
 	 * Requires a session authorized by the `registered` RBAC middleware.
 	 *
 	 * @example
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_masterdata_system_messages.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_masterdata_system_messages.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/masterdata/system-messages"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_masterdata_system_messages.curl "${base_url}/api/v1/masterdata/system-messages"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_masterdata_system_messages.curl "${base_url}/api/v1/masterdata/system-messages"
 	 *
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_masterdata_system_messages_by_message_code.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_masterdata_system_messages_by_message_code.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/masterdata/system-messages/${messageCode}"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_masterdata_system_messages_by_message_code.curl "${base_url}/api/v1/masterdata/system-messages/${messageCode}"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_masterdata_system_messages_by_message_code.curl "${base_url}/api/v1/masterdata/system-messages/${messageCode}"
 	 */
 	async #getSystemMessages(ctxt) {
 		// Step 1: Fetch the requested master data for the request locale.

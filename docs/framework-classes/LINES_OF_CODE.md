@@ -1,4 +1,4 @@
-cloc|github.com/AlDanial/cloc v 1.96  T=0.03 s (953.1 files/s, 124137.9 lines/s)
+cloc|github.com/AlDanial/cloc v 1.96  T=0.02 s (1045.1 files/s, 136109.2 lines/s)
 --- | ---
 
 File|blank|comment|code
@@ -30,7 +30,7 @@ File|blank|comment|code
 ./tests/setup-mocks.cjs|0|0|5
 --------|--------|--------|--------
 SUM:|241|1785|1230
-cloc|github.com/AlDanial/cloc v 1.96  T=0.03 s (953.1 files/s, 124137.9 lines/s)
+cloc|github.com/AlDanial/cloc v 1.96  T=0.02 s (1045.1 files/s, 136109.2 lines/s)
 --- | ---
 
 Language|files|blank|comment|code
