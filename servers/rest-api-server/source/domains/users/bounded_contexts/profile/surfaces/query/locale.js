@@ -162,15 +162,15 @@ export class Locale extends UserBaseSurface {
 	 * Requires a session authorized by the `registered` RBAC middleware.
 	 *
 	 * @example
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_users_profile_locale_read.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_users_profile_locale_read.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/users/profile/locale/"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_users_profile_locale_read.curl "${base_url}/api/v1/users/profile/locale/"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_users_profile_locale_read.curl "${base_url}/api/v1/users/profile/locale/"
 	 *
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_users_profile_locale_by_locale_id.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_users_profile_locale_by_locale_id.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/users/profile/locale/${localeId}"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_users_profile_locale_by_locale_id.curl "${base_url}/api/v1/users/profile/locale/${localeId}"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_users_profile_locale_by_locale_id.curl "${base_url}/api/v1/users/profile/locale/${localeId}"
 	 */
 	async #getLocale(ctxt) {
 		// Step 1: Fetch the requested data through the middleware API.

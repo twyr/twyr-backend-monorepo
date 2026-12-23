@@ -173,10 +173,10 @@ export class Main extends SystemAdminBaseSurface {
 	 * session details, or HTTP 400 when no authenticated user is present.
 	 *
 	 * @example
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_system_admin_session_manager_validate_session.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_validate_session.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/system-admin/session-manager/validate-session"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_system_admin_session_manager_validate_session.curl "${base_url}/api/v1/system-admin/session-manager/validate-session"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_validate_session.curl "${base_url}/api/v1/system-admin/session-manager/validate-session"
 	 */
 	async #validateSession(ctxt) {
 		// Report whether the request has an authenticated user and include their session details.

@@ -7,6 +7,7 @@
  * @ignore
  */
 import { randomInt } from 'node:crypto';
+import { TimeUnit } from '@valkey/valkey-glide';
 
 import { Mutex } from 'async-mutex';
 import { DateTime } from 'luxon';
@@ -231,16 +232,21 @@ export class Session extends BaseMiddleware {
 			secureOtp = randomInt(1000, 10_000);
 		}
 
-		// Step 2: Store the OTP with a ten-minute expiry, retrying the cache transaction.
+		// Step 2: Store the OTP and its ten-minute expiry in one atomic write.
 		const cacheRepository =
 			await this.domainInterface.iocContainer.resolve('Cache');
 
-		const cacheMulti = await cacheRepository.multi();
-		cacheMulti.set(`system-admin-otp-${username}`, secureOtp);
-		cacheMulti.expire(`system-admin-otp-${username}`, 600);
-
 		await this._executeWithBackOff(async () => {
-			return cacheMulti.exec();
+			return cacheRepository.set(
+				`system-admin-otp-${username}`,
+				String(secureOtp),
+				{
+					expiry: {
+						type: TimeUnit.Seconds,
+						count: 600
+					}
+				}
+			);
 		});
 
 		// Step 3: Format the OTP expiry time for the request locale.

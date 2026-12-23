@@ -162,15 +162,15 @@ export class Contact extends SystemAdminBaseSurface {
 	 * Requires a session authorized by the `registered` RBAC middleware.
 	 *
 	 * @example
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_system_admin_profile_contact_read.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_system_admin_profile_contact_read.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/system-admin/profile/contact/"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_system_admin_profile_contact_read.curl "${base_url}/api/v1/system-admin/profile/contact/"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_system_admin_profile_contact_read.curl "${base_url}/api/v1/system-admin/profile/contact/"
 	 *
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_system_admin_profile_contact_by_contact_id.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_system_admin_profile_contact_by_contact_id.curl]:
 	 * $ curl -X GET -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/system-admin/profile/contact/${contactId}"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_system_admin_profile_contact_by_contact_id.curl "${base_url}/api/v1/system-admin/profile/contact/${contactId}"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_system_admin_profile_contact_by_contact_id.curl "${base_url}/api/v1/system-admin/profile/contact/${contactId}"
 	 */
 	async #getContact(ctxt) {
 		// Step 1: Fetch the requested data through the middleware API.

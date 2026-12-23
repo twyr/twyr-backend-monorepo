@@ -232,11 +232,11 @@ export class Main extends SystemAdminBaseSurface {
 	 * Requires a session authorized by the `registered` RBAC middleware.
 	 *
 	 * @example
-	 * // Given the following input data [./servers/curl_example_data/api_v1_system_admin_profile_create.json]:
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_system_admin_profile_create.curl]:
-	 * $ curl -X POST -H "Content-Type: application/json" -b ./cookies.txt -d @./servers/curl_example_data/api_v1_system_admin_profile_create.json "${base_url}/api/v1/system-admin/profile/create"
+	 * // Given the following input data [./curl_example_data/rest-api-server/api_v1_system_admin_profile_create.json]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_system_admin_profile_create.curl]:
+	 * $ curl -X POST -H "Content-Type: application/json" -b ./cookies.txt -d @./curl_example_data/rest-api-server/api_v1_system_admin_profile_create.json "${base_url}/api/v1/system-admin/profile/create"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_system_admin_profile_create.curl "${base_url}/api/v1/system-admin/profile/create"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_system_admin_profile_create.curl "${base_url}/api/v1/system-admin/profile/create"
 	 */
 	async #createProfile(ctxt) {
 		// Step 1: Validate the request body against its schema.
@@ -308,11 +308,11 @@ export class Main extends SystemAdminBaseSurface {
 	 * Requires a session authorized by the `registered` RBAC middleware.
 	 *
 	 * @example
-	 * // Given the following input data [./servers/curl_example_data/api_v1_system_admin_profile_update.json]:
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_system_admin_profile_update.curl]:
-	 * $ curl -X PATCH -H "Content-Type: application/json" -b ./cookies.txt -d @./servers/curl_example_data/api_v1_system_admin_profile_update.json "${base_url}/api/v1/system-admin/profile/update"
+	 * // Given the following input data [./curl_example_data/rest-api-server/api_v1_system_admin_profile_update.json]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_system_admin_profile_update.curl]:
+	 * $ curl -X PATCH -H "Content-Type: application/json" -b ./cookies.txt -d @./curl_example_data/rest-api-server/api_v1_system_admin_profile_update.json "${base_url}/api/v1/system-admin/profile/update"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_system_admin_profile_update.curl "${base_url}/api/v1/system-admin/profile/update"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_system_admin_profile_update.curl "${base_url}/api/v1/system-admin/profile/update"
 	 */
 	async #updateProfile(ctxt) {
 		// Step 1: Validate the request body against its schema.
@@ -383,10 +383,10 @@ export class Main extends SystemAdminBaseSurface {
 	 * Requires a session authorized by the `registered` RBAC middleware.
 	 *
 	 * @example
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_system_admin_profile_delete.curl]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_system_admin_profile_delete.curl]:
 	 * $ curl -X DELETE -H "Content-Type: application/json" -b ./cookies.txt "${base_url}/api/v1/system-admin/profile/delete"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_system_admin_profile_delete.curl "${base_url}/api/v1/system-admin/profile/delete"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_system_admin_profile_delete.curl "${base_url}/api/v1/system-admin/profile/delete"
 	 */
 	async #deleteProfile(ctxt) {
 		// Step 1: Delete the authenticated user's profile through the middleware API.

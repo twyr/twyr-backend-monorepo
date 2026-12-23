@@ -1,5 +1,6 @@
 /* eslint-disable no-useless-assignment */
 import safeJsonStringify from 'safe-json-stringify';
+import { TimeUnit } from '@valkey/valkey-glide';
 
 const SESSION_CACHE_TIMEOUT_DEVELOPMENT = 3_600;
 const SESSION_CACHE_TIMEOUT_PRODUCTION = 86_400;
@@ -147,18 +148,28 @@ const getUserDetails = async function getUserDetails(
 	cachedUser['primary_locale'] = primaryLocale;
 
 	// Step 6: Cache the assembled snapshot with the environment-specific expiry.
-	const cacheMulti = await cacheRepository.multi();
-	cacheMulti.set(
-		`twyr!entity!value!aggregate!${userRole}!${userId}!basics`,
-		safeJsonStringify(cachedUser)
-	);
-	cacheMulti.expire(
-		`twyr!entity!value!aggregate!${userRole}!${userId}!basics`,
-		global.serverEnvironment === 'development'
-			? SESSION_CACHE_TIMEOUT_DEVELOPMENT
-			: SESSION_CACHE_TIMEOUT_PRODUCTION
-	);
-	await cacheMulti.exec();
+	const scope = await cacheRepository.scopedConnection();
+
+	try {
+		await scope.multi();
+		scope.set(
+			`twyr!entity!value!aggregate!${userRole}!${userId}!basics`,
+			safeJsonStringify(cachedUser),
+			{
+				expiry: {
+					type: TimeUnit.Seconds,
+					count:
+						global.serverEnvironment === 'development'
+							? SESSION_CACHE_TIMEOUT_DEVELOPMENT
+							: SESSION_CACHE_TIMEOUT_PRODUCTION
+				}
+			}
+		);
+
+		await scope.exec();
+	} finally {
+		await scope.release();
+	}
 
 	return cachedUser;
 };

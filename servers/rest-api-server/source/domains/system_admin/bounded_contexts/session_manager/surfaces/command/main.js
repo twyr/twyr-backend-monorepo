@@ -354,11 +354,11 @@ export class Main extends SystemAdminBaseSurface {
 	 * then requests OTP generation and writes the middleware response.
 	 *
 	 * @example
-	 * // Given the following input data [./servers/curl_example_data/api_v1_system_admin_session_manager_generate_otp.json]:
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_system_admin_session_manager_generate_otp.curl]:
-	 * $ curl -X POST -H "Content-Type: application/json" -d @./servers/curl_example_data/api_v1_system_admin_session_manager_generate_otp.json "${base_url}/api/v1/system-admin/session-manager/generate-otp"
+	 * // Given the following input data [./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_generate_otp.json]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_generate_otp.curl]:
+	 * $ curl -X POST -H "Content-Type: application/json" -d @./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_generate_otp.json "${base_url}/api/v1/system-admin/session-manager/generate-otp"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_system_admin_session_manager_generate_otp.curl "${base_url}/api/v1/system-admin/session-manager/generate-otp"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_generate_otp.curl "${base_url}/api/v1/system-admin/session-manager/generate-otp"
 	 */
 	async #generateOtp(ctxt) {
 		// Step 1: Validate the OTP request against its schema.
@@ -413,11 +413,11 @@ export class Main extends SystemAdminBaseSurface {
 	 * Writes the OTP validation result returned by the middleware.
 	 *
 	 * @example
-	 * // Given the following input data [./servers/curl_example_data/api_v1_system_admin_session_manager_validate_otp.json]:
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_system_admin_session_manager_validate_otp.curl]:
-	 * $ curl -X POST -H "Content-Type: application/json" -d @./servers/curl_example_data/api_v1_system_admin_session_manager_validate_otp.json "${base_url}/api/v1/system-admin/session-manager/validate-otp"
+	 * // Given the following input data [./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_validate_otp.json]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_validate_otp.curl]:
+	 * $ curl -X POST -H "Content-Type: application/json" -d @./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_validate_otp.json "${base_url}/api/v1/system-admin/session-manager/validate-otp"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_system_admin_session_manager_validate_otp.curl "${base_url}/api/v1/system-admin/session-manager/validate-otp"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_validate_otp.curl "${base_url}/api/v1/system-admin/session-manager/validate-otp"
 	 */
 	async #validateOtp(ctxt) {
 		// Step 1: Validate the OTP request against its schema.
@@ -473,11 +473,11 @@ export class Main extends SystemAdminBaseSurface {
 	 * and writes the serialized profile while storing the session identity.
 	 *
 	 * @example
-	 * // Given the following input data [./servers/curl_example_data/api_v1_system_admin_session_manager_login.json]:
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_system_admin_session_manager_login.curl]:
-	 * $ curl -X POST -H "Content-Type: application/json" -c ./cookies.txt -d @./servers/curl_example_data/api_v1_system_admin_session_manager_login.json "${base_url}/api/v1/system-admin/session-manager/login"
+	 * // Given the following input data [./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_login.json]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_login.curl]:
+	 * $ curl -X POST -H "Content-Type: application/json" -c ./cookies.txt -d @./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_login.json "${base_url}/api/v1/system-admin/session-manager/login"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_system_admin_session_manager_login.curl "${base_url}/api/v1/system-admin/session-manager/login"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_login.curl "${base_url}/api/v1/system-admin/session-manager/login"
 	 */
 	async #login(ctxt) {
 		// Step 1: Reject login when the request already has an active session.
@@ -563,11 +563,11 @@ export class Main extends SystemAdminBaseSurface {
 	 * Requires a session authorized by the `registered` RBAC middleware.
 	 *
 	 * @example
-	 * // Given the following input data [./servers/curl_example_data/api_v1_system_admin_session_manager_logout.json]:
-	 * // Invocation configuration [./servers/curl_example_data/api_v1_system_admin_session_manager_logout.curl]:
-	 * $ curl -X POST -H "Content-Type: application/json" -b ./cookies.txt -d @./servers/curl_example_data/api_v1_system_admin_session_manager_logout.json "${base_url}/api/v1/system-admin/session-manager/logout"
+	 * // Given the following input data [./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_logout.json]:
+	 * // Invocation configuration [./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_logout.curl]:
+	 * $ curl -X POST -H "Content-Type: application/json" -b ./cookies.txt -d @./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_logout.json "${base_url}/api/v1/system-admin/session-manager/logout"
 	 * // Equivalent invocation using the configuration file:
-	 * $ curl --config ./servers/curl_example_data/api_v1_system_admin_session_manager_logout.curl "${base_url}/api/v1/system-admin/session-manager/logout"
+	 * $ curl --config ./curl_example_data/rest-api-server/api_v1_system_admin_session_manager_logout.curl "${base_url}/api/v1/system-admin/session-manager/logout"
 	 */
 	async #logout(ctxt) {
 		// Step 1: Capture the user details needed after the Passport session is cleared.
@@ -582,6 +582,7 @@ export class Main extends SystemAdminBaseSurface {
 
 		// Step 2: Clear the Passport login.
 		await ctxt.logout();
+		ctxt.session = null;
 
 		// Step 3: Run the logout middleware using the captured user details.
 		const apiRegistry = this.domainInterface.apiRegistry;

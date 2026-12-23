@@ -10,8 +10,8 @@ import { Buffer } from 'node:buffer';
 
 import safeJsonStringify from 'safe-json-stringify';
 
+import { GlideClient, GlideMonitorClient } from '@valkey/valkey-glide';
 import { Mutex } from 'async-mutex';
-import { createClient } from 'redis';
 
 import { EVASBaseRepository } from '@twyr/framework-classes';
 import { EVASBaseFactory } from '@twyr/framework-classes';
@@ -24,11 +24,12 @@ import { EVASBaseFactory } from '@twyr/framework-classes';
  *
  * @ignore
  */
-const DEFAULT_REDIS_HOST = '127.0.0.1';
-const DEFAULT_REDIS_PORT = 6379;
-const DEFAULT_REDIS_DATABASE = 0;
+const DEFAULT_VALKEY_HOST = '127.0.0.1';
+const DEFAULT_VALKEY_PORT = 6379;
+const DEFAULT_VALKEY_DATABASE = 0;
 
 const DEFAULT_MAX_RETRY_COUNT = 5;
+const DEFAULT_RETRY_BASE_DELAY_MS = 250;
 
 /**
  * @category REST API Server/Repositories/Runtime
@@ -81,53 +82,66 @@ class Cache extends EVASBaseRepository {
 		// Step 1: Setup the configuration
 		const defaultConfiguration = {
 			socket: {
-				host: DEFAULT_REDIS_HOST,
-				port: DEFAULT_REDIS_PORT,
-				database: DEFAULT_REDIS_DATABASE,
-				reconnectStrategy: (retries /* cause */) => {
-					this.#retryCount = retries;
-
-					if (retries > DEFAULT_MAX_RETRY_COUNT) {
-						return false;
-					}
-
-					return Math.min(retries * 250, 5000);
-				}
+				host: DEFAULT_VALKEY_HOST,
+				port: DEFAULT_VALKEY_PORT,
+				database: DEFAULT_VALKEY_DATABASE
 			}
 		};
 
 		const configuration =
 			await this._mergeConfiguration(defaultConfiguration);
 
+		const host = configuration?.socket?.host ?? DEFAULT_VALKEY_HOST;
+		const port = Number(configuration?.socket?.port ?? DEFAULT_VALKEY_PORT);
+		const username = configuration?.username;
+		const password = configuration?.password;
+		const databaseId = configuration?.databaseId ?? DEFAULT_VALKEY_DATABASE;
+		const useTLS = Boolean(configuration?.useTLS ?? false);
+		const tlsConfiguration = configuration?.tlsConfiguration;
+
+		const glideConfiguration = {
+			addresses: [{ host, port }],
+			useTLS,
+			...(tlsConfiguration
+				? {
+						advancedConfiguration: {
+							tlsConfiguration
+						}
+					}
+				: {}),
+			connectionBackoff: {
+				numberOfRetries: DEFAULT_MAX_RETRY_COUNT,
+				factor: DEFAULT_RETRY_BASE_DELAY_MS,
+				exponentBase: 2
+			},
+			...(databaseId > 0 ? { databaseId } : {}),
+			...(password
+				? {
+						credentials: {
+							...(username ? { username } : {}),
+							password
+						}
+					}
+				: {})
+		};
+
 		// Step 2: Setup the client
-		this.#redis = createClient(configuration);
-		this.#redis.on('connect', this.#handleRedisConnection.bind(this));
-		this.#redis.on(
-			'reconnecting',
-			this.#handleRedisReconnection.bind(this)
-		);
-		this.#redis.on('error', this.#handleRedisError.bind(this));
+		this.#valkey = await GlideClient.createClient(glideConfiguration);
 
-		// Provide the legacy Redis command name expected by the session store.
-		this.#redis.setex = this.#redis.setEx.bind(this.#redis);
-
-		// Step 3: Open a connection to the server
-		await this.#redis.connect();
-
-		// TODO: Re-enable development command monitoring after the Redis driver issues are fixed.
-		/*
+		// Step 3: In non-production environments, setup the optional command
+		// monitor for logging Valkey commands.
 		if (serverEnvironment === 'production') return;
-		if (this?.configuration) return;
 
-		this.#monitor = this.#redis?.duplicate?.();
-		this.#monitor?.on?.(
-			'monitor',
-			this.#logRedisCommands?.bind?.(this)
+		this.#monitor = await GlideMonitorClient.create(
+			glideConfiguration,
+			(line) => {
+				return this.#logValkeyCommands(
+					line.db,
+					line.command,
+					line.args
+				);
+			}
 		);
-
-		await this.#monitor?.connect?.();
-		await this.#monitor?.sendCommand?.(['MONITOR']);
-		*/
 	}
 
 	/**
@@ -150,14 +164,14 @@ class Cache extends EVASBaseRepository {
 	async unload() {
 		// Disconnect the optional command monitor.
 		if (this.#monitor) {
-			await this.#monitor.disconnect();
+			await this.#monitor.close();
 			this.#monitor = undefined;
 		}
 
-		// Disconnect the Redis client before unloading the repository.
-		if (this.#redis) {
-			await this.#redis.disconnect();
-			this.#redis = undefined;
+		// Disconnect the Valkey client before unloading the repository.
+		if (this.#valkey) {
+			await this.#valkey.close();
+			this.#valkey = undefined;
 		}
 
 		await super.unload();
@@ -166,7 +180,7 @@ class Cache extends EVASBaseRepository {
 
 	// #region Getters / Setters
 	/**
-	 * Exposes the connected Redis client instance.
+	 * Exposes the connected Valkey client instance.
 	 *
 	 * @category REST API Server/Repositories/Runtime
 	 * @subcategory Cache
@@ -176,93 +190,30 @@ class Cache extends EVASBaseRepository {
 	 * @readonly
 	 * @member {object}
 	 * @name interface
-	 * @returns {object} The connected Redis client.
+	 * @returns {object} The connected Valkey client.
 	 */
 	get interface() {
-		return this.#redis;
+		return this.#valkey;
 	}
 	// #endregion
 
 	// #region Private Methods
-	//
-	// TODO: ONCE the Redis driver fixes its bugs
-	//
-	/*
-	async #logRedisCommands() {
-		const logger = await this?.iocContainer?.resolve?.('Logger');
-		logger?.debug?.(arguments);
-	}
-	*/
-
-	/**
-	 * Resets the internal retry counter after a successful Redis connection.
-	 *
-	 * @category REST API Server/Repositories/Runtime
-	 * @subcategory Cache
-	 *
-	 * @memberof Cache
-	 * @async
-	 * @instance
-	 * @private
-	 * @function
-	 * @name #handleRedisConnection
-	 *
-	 * @returns {Promise<void>} Resolves after the retry counter is reset.
-	 */
-	async #handleRedisConnection() {
-		this.#retryCount = 0;
-	}
-
-	/**
-	 * Placeholder hook for Redis reconnect notifications.
-	 *
-	 * @category REST API Server/Repositories/Runtime
-	 * @subcategory Cache
-	 *
-	 * @memberof Cache
-	 * @async
-	 * @instance
-	 * @private
-	 * @function
-	 * @name #handleRedisReconnection
-	 *
-	 * @returns {Promise<void>} Nothing.
-	 */
-	async #handleRedisReconnection() {}
-
-	/**
-	 * Logs Redis client errors and throws once the retry budget is exhausted.
-	 *
-	 * @category REST API Server/Repositories/Runtime
-	 * @subcategory Cache
-	 *
-	 * @memberof Cache
-	 * @async
-	 * @instance
-	 * @private
-	 * @function
-	 * @name #handleRedisError
-	 *
-	 * @param {Error} error - Redis client error.
-	 * @returns {Promise<void>} Resolves after logging unless the retry budget is exhausted.
-	 */
-	async #handleRedisError(error) {
-		// Step 1: Log the connection failure together with the current retry count.
+	async #logValkeyCommands(db, command, args) {
+		// Forward the diagnostic event to the shared logger.
 		const logger = await this.iocContainer.resolve('Logger');
-		logger.error(
-			`Redis Error (Re-try count = ${this.#retryCount}): ${error.message}\n${error.stack}`
+		logger.debug(
+			`${this.name}#logValkeyCommands: ${safeJsonStringify(
+				{ db, command, args },
+				undefined,
+				'\t'
+			)}`
 		);
-
-		// Step 2: Propagate the failure once the configured retry limit has been exceeded.
-		if (this.#retryCount > DEFAULT_MAX_RETRY_COUNT) throw error;
 	}
 	// #endregion
 
 	// #region Private Fields
-	#redis = undefined;
+	#valkey = undefined;
 	#monitor = undefined;
-
-	#retryCount = 0;
 	// #endregion
 }
 

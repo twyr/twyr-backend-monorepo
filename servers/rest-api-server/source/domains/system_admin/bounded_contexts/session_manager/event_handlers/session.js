@@ -199,9 +199,9 @@ export class Session extends BaseEventHandler {
 	async #postLogoutCleanup(eventData) {
 		// Step 1: Delete the cached session snapshot for the event user.
 		const cache = await this.domainInterface.iocContainer.resolve('Cache');
-		await cache.del(
+		await cache.del([
 			`twyr!entity!value!aggregate!system_admin!${eventData.userId}!basics`
-		);
+		]);
 
 		// Step 2: Log the completed cache invalidation.
 		const logger =
