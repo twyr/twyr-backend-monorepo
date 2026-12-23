@@ -152,24 +152,25 @@ describe('Explicit access and call regression cases', function () {
 				async get() {
 					return null;
 				},
-				async multi() {
-					return {
-						set(key, value) {
-							calls.push({ key, value });
-						},
-						expire() {},
-						async exec() {}
-					};
+				async set(key, value, options) {
+					calls.push({ key, value, options });
 				}
 			};
 
-			const user = await loadSession('example-user', cache, database);
+			let user;
+			await withServerEnvironment(async () => {
+				user = await loadSession('example-user', cache, database);
+			});
 			assert.equal(user.id, 'example-user');
 			assert.equal(user.primary_locale, undefined);
 			assert.equal(user.primary_contact, undefined);
 			assert.deepEqual(user.locales, []);
 			assert.equal(calls.length, 1);
 			assert.equal(JSON.parse(calls[0].value).id, 'example-user');
+			assert.deepEqual(calls[0].options.expiry, {
+				type: 'EX',
+				count: 86_400
+			});
 		});
 
 		it(`returns the domain error for an absent ${role} session record`, async function () {

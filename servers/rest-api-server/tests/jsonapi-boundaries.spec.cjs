@@ -13,6 +13,7 @@ describe('JSON:API surface boundaries', function () {
 	];
 	const userId = '01900000-0000-7000-8000-000000000001';
 	const entityId = '01900000-0000-7000-8000-000000000002';
+	const genderId = '01900000-0000-7000-8000-000000000004';
 	const contactTypeId = '01900000-0000-7000-8000-000000000003';
 
 	before(async function () {
@@ -103,12 +104,15 @@ describe('JSON:API surface boundaries', function () {
 		switch (kind) {
 			case 'main':
 				attributes = {
-					mobile_no: '+919876543210',
+					...(operation === 'create' && {
+						mobile_no: '+919876543210',
+						date_of_birth: '1990-01-01',
+						gender_id: genderId,
+						...(domain.name === 'users' && { otp: '1234' })
+					}),
 					first_name: 'Example',
 					last_name: 'Person',
-					locale_id: 'en-IN',
-					...(domain.name === 'users' &&
-						operation === 'create' && { otp: '1234' })
+					locale_id: 'en-IN'
 				};
 				break;
 			case 'contact':

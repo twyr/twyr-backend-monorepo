@@ -148,28 +148,15 @@ const getUserDetails = async function getUserDetails(
 	cachedUser['primary_locale'] = primaryLocale;
 
 	// Step 6: Cache the assembled snapshot with the environment-specific expiry.
-	const scope = await cacheRepository.scopedConnection();
-
-	try {
-		await scope.multi();
-		scope.set(
-			`twyr!entity!value!aggregate!${userRole}!${userId}!basics`,
-			safeJsonStringify(cachedUser),
-			{
-				expiry: {
-					type: TimeUnit.Seconds,
-					count:
-						global.serverEnvironment === 'development'
-							? SESSION_CACHE_TIMEOUT_DEVELOPMENT
-							: SESSION_CACHE_TIMEOUT_PRODUCTION
-				}
-			}
-		);
-
-		await scope.exec();
-	} finally {
-		await scope.release();
-	}
+	await cacheRepository.set(cacheKey, safeJsonStringify(cachedUser), {
+		expiry: {
+			type: TimeUnit.Seconds,
+			count:
+				global.serverEnvironment === 'development'
+					? SESSION_CACHE_TIMEOUT_DEVELOPMENT
+					: SESSION_CACHE_TIMEOUT_PRODUCTION
+		}
+	});
 
 	return cachedUser;
 };
