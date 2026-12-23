@@ -1343,7 +1343,7 @@
             "npm",
             "require"
           ],
-          "resolved": "../../node_modules/objection/lib/objection.js",
+          "resolved": "../../node_modules/objection/typings/objection/index.d.ts",
           "coreModule": false,
           "followable": false,
           "couldNotResolve": false,
@@ -1356,7 +1356,7 @@
       "valid": true
     },
     {
-      "source": "../../node_modules/objection/lib/objection.js",
+      "source": "../../node_modules/objection/typings/objection/index.d.ts",
       "followable": false,
       "coreModule": false,
       "couldNotResolve": false,
@@ -3543,6 +3543,23 @@
           "valid": true
         },
         {
+          "module": "@valkey/valkey-glide",
+          "moduleSystem": "es6",
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "npm",
+            "import"
+          ],
+          "resolved": "../../node_modules/@valkey/valkey-glide/build-ts/index.d.ts",
+          "coreModule": false,
+          "followable": false,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": true,
+          "circular": false,
+          "valid": true
+        },
+        {
           "module": "async-mutex",
           "moduleSystem": "es6",
           "dynamic": false,
@@ -3617,6 +3634,20 @@
           "valid": true
         }
       ],
+      "orphan": false,
+      "valid": true
+    },
+    {
+      "source": "../../node_modules/@valkey/valkey-glide/build-ts/index.d.ts",
+      "followable": false,
+      "coreModule": false,
+      "couldNotResolve": false,
+      "matchesDoNotFollow": true,
+      "dependencyTypes": [
+        "npm",
+        "import"
+      ],
+      "dependencies": [],
       "orphan": false,
       "valid": true
     },
@@ -5432,6 +5463,23 @@
           "valid": true
         },
         {
+          "module": "@valkey/valkey-glide",
+          "moduleSystem": "es6",
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "npm",
+            "import"
+          ],
+          "resolved": "../../node_modules/@valkey/valkey-glide/build-ts/index.d.ts",
+          "coreModule": false,
+          "followable": false,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": true,
+          "circular": false,
+          "valid": true
+        },
+        {
           "module": "async-mutex",
           "moduleSystem": "es6",
           "dynamic": false,
@@ -6645,6 +6693,23 @@
           "valid": true
         },
         {
+          "module": "@valkey/valkey-glide",
+          "moduleSystem": "es6",
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "npm",
+            "import"
+          ],
+          "resolved": "../../node_modules/@valkey/valkey-glide/build-ts/index.d.ts",
+          "coreModule": false,
+          "followable": false,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": true,
+          "circular": false,
+          "valid": true
+        },
+        {
           "module": "async-mutex",
           "moduleSystem": "es6",
           "dynamic": false,
@@ -6723,23 +6788,6 @@
             "dynamic-import"
           ],
           "resolved": "../../node_modules/koa-bodyparser/index.js",
-          "coreModule": false,
-          "followable": false,
-          "couldNotResolve": false,
-          "matchesDoNotFollow": true,
-          "circular": false,
-          "valid": true
-        },
-        {
-          "module": "koa-redis",
-          "moduleSystem": "es6",
-          "dynamic": true,
-          "exoticallyRequired": false,
-          "dependencyTypes": [
-            "npm",
-            "dynamic-import"
-          ],
-          "resolved": "../../node_modules/koa-redis/lib/index.js",
           "coreModule": false,
           "followable": false,
           "couldNotResolve": false,
@@ -6895,20 +6943,6 @@
     },
     {
       "source": "../../node_modules/koa-bodyparser/index.js",
-      "followable": false,
-      "coreModule": false,
-      "couldNotResolve": false,
-      "matchesDoNotFollow": true,
-      "dependencyTypes": [
-        "npm",
-        "dynamic-import"
-      ],
-      "dependencies": [],
-      "orphan": false,
-      "valid": true
-    },
-    {
-      "source": "../../node_modules/koa-redis/lib/index.js",
       "followable": false,
       "coreModule": false,
       "couldNotResolve": false,
@@ -7235,6 +7269,23 @@
       "source": "source/repositories/runtime/auth/helpers/system-admin-session-cache.js",
       "dependencies": [
         {
+          "module": "@valkey/valkey-glide",
+          "moduleSystem": "es6",
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "npm",
+            "import"
+          ],
+          "resolved": "../../node_modules/@valkey/valkey-glide/build-ts/index.d.ts",
+          "coreModule": false,
+          "followable": false,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": true,
+          "circular": false,
+          "valid": true
+        },
+        {
           "module": "safe-json-stringify",
           "moduleSystem": "es6",
           "dynamic": false,
@@ -7258,6 +7309,23 @@
     {
       "source": "source/repositories/runtime/auth/helpers/user-session-cache.js",
       "dependencies": [
+        {
+          "module": "@valkey/valkey-glide",
+          "moduleSystem": "es6",
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "npm",
+            "import"
+          ],
+          "resolved": "../../node_modules/@valkey/valkey-glide/build-ts/index.d.ts",
+          "coreModule": false,
+          "followable": false,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": true,
+          "circular": false,
+          "valid": true
+        },
         {
           "module": "safe-json-stringify",
           "moduleSystem": "es6",
@@ -7546,6 +7614,23 @@
           "valid": true
         },
         {
+          "module": "@valkey/valkey-glide",
+          "moduleSystem": "es6",
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "npm",
+            "import"
+          ],
+          "resolved": "../../node_modules/@valkey/valkey-glide/build-ts/index.d.ts",
+          "coreModule": false,
+          "followable": false,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": true,
+          "circular": false,
+          "valid": true
+        },
+        {
           "module": "async-mutex",
           "moduleSystem": "es6",
           "dynamic": false,
@@ -7581,23 +7666,6 @@
           "valid": true
         },
         {
-          "module": "redis",
-          "moduleSystem": "es6",
-          "dynamic": false,
-          "exoticallyRequired": false,
-          "dependencyTypes": [
-            "npm",
-            "import"
-          ],
-          "resolved": "../../node_modules/redis/dist/index.js",
-          "coreModule": false,
-          "followable": false,
-          "couldNotResolve": false,
-          "matchesDoNotFollow": true,
-          "circular": false,
-          "valid": true
-        },
-        {
           "module": "safe-json-stringify",
           "moduleSystem": "es6",
           "dynamic": false,
@@ -7615,20 +7683,6 @@
           "valid": true
         }
       ],
-      "orphan": false,
-      "valid": true
-    },
-    {
-      "source": "../../node_modules/redis/dist/index.js",
-      "followable": false,
-      "coreModule": false,
-      "couldNotResolve": false,
-      "matchesDoNotFollow": true,
-      "dependencyTypes": [
-        "npm",
-        "import"
-      ],
-      "dependencies": [],
       "orphan": false,
       "valid": true
     },
@@ -7886,11 +7940,11 @@
         {
           "module": "mongoose",
           "moduleSystem": "es6",
-          "dynamic": true,
+          "dynamic": false,
           "exoticallyRequired": false,
           "dependencyTypes": [
             "npm",
-            "dynamic-import"
+            "import"
           ],
           "resolved": "../../node_modules/mongoose/index.js",
           "coreModule": false,
@@ -8375,7 +8429,7 @@
           "dynamic": false,
           "exoticallyRequired": false,
           "dependencyTypes": [
-            "npm",
+            "npm-no-pkg",
             "require"
           ],
           "resolved": "../../node_modules/koa-redis/lib/index.js",
@@ -8384,7 +8438,13 @@
           "couldNotResolve": false,
           "matchesDoNotFollow": true,
           "circular": false,
-          "valid": true
+          "valid": false,
+          "rules": [
+            {
+              "severity": "error",
+              "name": "no-non-package-json"
+            }
+          ]
         }
       ],
       "orphan": false,
@@ -8398,6 +8458,20 @@
       "matchesDoNotFollow": false,
       "dependencyTypes": [
         "core",
+        "require"
+      ],
+      "dependencies": [],
+      "orphan": false,
+      "valid": true
+    },
+    {
+      "source": "../../node_modules/koa-redis/lib/index.js",
+      "followable": false,
+      "coreModule": false,
+      "couldNotResolve": false,
+      "matchesDoNotFollow": true,
+      "dependencyTypes": [
+        "npm-no-pkg",
         "require"
       ],
       "dependencies": [],
@@ -8725,6 +8799,20 @@
         "dependencyTypes": [
           "npm-no-pkg",
           "import"
+        ],
+        "rule": {
+          "severity": "error",
+          "name": "no-non-package-json"
+        }
+      },
+      {
+        "type": "dependency",
+        "from": "tests/cors.spec.cjs",
+        "to": "../../node_modules/koa-redis/lib/index.js",
+        "unresolvedTo": "koa-redis",
+        "dependencyTypes": [
+          "npm-no-pkg",
+          "require"
         ],
         "rule": {
           "severity": "error",
@@ -9663,13 +9751,13 @@
         }
       }
     ],
-    "error": 44,
+    "error": 45,
     "warn": 16,
     "info": 0,
     "ignore": 0,
-    "advisedExitCode": 44,
+    "advisedExitCode": 45,
     "totalCruised": 176,
-    "totalDependenciesCruised": 366,
+    "totalDependenciesCruised": 370,
     "optionsUsed": {
       "baseDir": "/home/vish/Work/twyr/code/twyr-backend-monorepo/servers/rest-api-server",
       "combinedDependencies": false,
@@ -9882,10 +9970,10 @@
       ]
     },
     "environment": {
-      "version": "18.6.0",
+      "version": "18.9.1",
       "nodeVersionSupported": "^22||^24||>=26",
-      "nodeVersionFound": "v26.11.1",
-      "osVersionFound": "x64 linux@7.2.9-arch1-1",
+      "nodeVersionFound": "v26.15.1",
+      "osVersionFound": "x64 linux@7.3.9-arch1-1",
       "transpilersFound": [
         {
           "name": "javascript",
@@ -9895,9 +9983,9 @@
         },
         {
           "name": "babel",
-          "version": ">=7.0.0 <8.0.0",
+          "version": ">=7.0.0 <9.0.0",
           "available": true,
-          "currentVersion": "@babel/core@7.29.7"
+          "currentVersion": "@babel/core@7.29.21"
         },
         {
           "name": "coffee-script",
@@ -9931,9 +10019,9 @@
         },
         {
           "name": "typescript",
-          "version": ">=2.0.0 <7.0.0",
+          "version": ">=2.0.0 <7.0.0||>=7.1.0 <8.0.0",
           "available": true,
-          "currentVersion": "typescript@6.0.3"
+          "currentVersion": "typescript@5.9.3"
         },
         {
           "name": "vue-template-compiler",

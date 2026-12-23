@@ -1,4 +1,4 @@
-cloc|github.com/AlDanial/cloc v 1.96  T=0.02 s (647.9 files/s, 47355.3 lines/s)
+cloc|github.com/AlDanial/cloc v 1.96  T=0.02 s (634.4 files/s, 46369.5 lines/s)
 --- | ---
 
 File|blank|comment|code
@@ -16,7 +16,7 @@ File|blank|comment|code
 ./index.js|1|11|1
 --------|--------|--------|--------
 SUM:|62|247|495
-cloc|github.com/AlDanial/cloc v 1.96  T=0.02 s (647.9 files/s, 47355.3 lines/s)
+cloc|github.com/AlDanial/cloc v 1.96  T=0.02 s (634.4 files/s, 46369.5 lines/s)
 --- | ---
 
 Language|files|blank|comment|code
