@@ -3,14 +3,6 @@
 const insertSystemAdminMessagesByLocale =
 	async function insertSystemAdminMessagesByLocale(knex) {
 		const localeId = 'te-IN';
-		const firstMessageId = 'SYSTEM_ADMIN::SESSION_MANAGER::OTP_MESSAGE_SMS';
-
-		const existingMessage = await knex.raw(
-			`SELECT message_id FROM system_message_by_locale WHERE locale_id = ? AND message_id = ?`,
-			[localeId, firstMessageId]
-		);
-		if (existingMessage?.rows?.[0]?.['message_id']) return;
-
 		const now = knex.fn.now();
 		const messages = [
 			{
@@ -25,8 +17,7 @@ const insertSystemAdminMessagesByLocale =
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::SESSION_MANAGER::LOGOUT_MESSAGE',
-				message_text:
-					'సిస్టమ్ అడ్మిన్ లాగ్ అవుట్ అయ్యారు: {{userName}}.'
+				message_text: 'సిస్టమ్ అడ్మిన్ లాగ్ అవుట్ అయ్యారు: {{userName}}.'
 			},
 			{
 				message_id:
@@ -40,8 +31,7 @@ const insertSystemAdminMessagesByLocale =
 			{
 				message_id:
 					'SYSTEM_ADMIN::SESSION_MANAGER::AUTHORIZATION_FAILURE',
-				message_text:
-					'సక్రియ సిస్టమ్ అడ్మిన్ సెషన్‌కు ఈ చర్యకు అనుమతి లేదు.'
+				message_text: 'సక్రియ సిస్టమ్ అడ్మిన్ సెషన్‌కు ఈ చర్యకు అనుమతి లేదు.'
 			},
 			{
 				message_id:
@@ -62,20 +52,23 @@ const insertSystemAdminMessagesByLocale =
 					'చెల్లని లాగిన్ అభ్యర్థన: ఒకటి లేదా అంతకంటే ఎక్కువ లక్షణాలు చెల్లవు.'
 			},
 			{
-				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_id:
+					'SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
 				message_text:
-					'{{user.mobile_no}} ఈ చర్యను నిర్వహించడానికి అనుమతించబడలేదు.'
+					'ప్రొఫైల్‌ను సృష్టించలేకపోయాము. దయచేసి కొంత సమయం తర్వాత మళ్లీ ప్రయత్నించండి.'
+			},
+			{
+				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_text: 'ఈ చర్య చేయడానికి మీకు అనుమతి లేదు.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_OTP',
-				message_text:
-					'{{body.mobile_no}} కోసం ప్రొఫైల్ సృష్టించలేము. OTP సరిపోలలేదు.'
+				message_text: 'మీ ధృవీకరణ కోడ్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.'
 			},
 			{
 				message_id:
 					'SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS',
-				message_text:
-					'{{body.mobile_no}} కోసం ప్రొఫైల్ సృష్టించలేము. ఈ మొబైల్ నంబర్‌కు ఇప్పటికే ఒక సిస్టమ్ అడ్మిన్ ఉన్నారు.'
+				message_text: 'ఈ మొబైల్ నంబర్‌కు ఇప్పటికే ప్రొఫైల్ ఉంది.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_CREATE_REQUEST',
@@ -117,15 +110,18 @@ const insertSystemAdminMessagesByLocale =
 			}
 		];
 
-		await knex('system_message_by_locale').insert(
-			messages.map((message) => ({
-				message_id: message.message_id,
-				locale_id: localeId,
-				message_text: message.message_text,
-				created_at: now,
-				updated_at: now
-			}))
-		);
+		await knex('system_message_by_locale')
+			.insert(
+				messages.map((message) => ({
+					message_id: message.message_id,
+					locale_id: localeId,
+					message_text: message.message_text,
+					created_at: now,
+					updated_at: now
+				}))
+			)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

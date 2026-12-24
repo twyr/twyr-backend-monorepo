@@ -3,31 +3,25 @@
 const insertUserProfileMessagesByLocale =
 	async function insertUserProfileMessagesByLocale(knex) {
 		const localeId = 'mr-IN';
-		const firstMessageId = 'USERS::PROFILE::INSUFFICIENT_PERMISSIONS';
-
-		const existingMessage = await knex.raw(
-			`SELECT message_id FROM system_message_by_locale WHERE locale_id = ? AND message_id = ?`,
-			[localeId, firstMessageId]
-		);
-		if (existingMessage?.rows?.[0]?.['message_id']) return;
-
 		const now = knex.fn.now();
 
 		const messages = [
 			{
-				message_id: 'USERS::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_id: 'USERS::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
 				message_text:
-					'{{user.mobile_no}} यांना ही क्रिया करण्याची परवानगी नाही.'
+					'प्रोफाइल तयार करता आले नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.'
+			},
+			{
+				message_id: 'USERS::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_text: 'तुम्हाला ही कृती करण्याची परवानगी नाही.'
 			},
 			{
 				message_id: 'USERS::PROFILE::INVALID_OTP',
-				message_text:
-					'{{body.mobile_no}} यांच्यासाठी प्रोफाइल तयार करता येणार नाही. OTP जुळत नाही.'
+				message_text: 'तुमचा पडताळणी कोड तपासा आणि पुन्हा प्रयत्न करा.'
 			},
 			{
 				message_id: 'USERS::PROFILE::USER_ALREADY_EXISTS',
-				message_text:
-					'{{body.mobile_no}} यांच्यासाठी प्रोफाइल तयार करता येणार नाही. या मोबाइल क्रमांकासाठी आधीच एक वापरकर्ता अस्तित्वात आहे.'
+				message_text: 'या मोबाइल क्रमांकासाठी आधीपासूनच प्रोफाइल आहे.'
 			},
 			{
 				message_id: 'USERS::PROFILE::INVALID_CREATE_REQUEST',
@@ -69,15 +63,18 @@ const insertUserProfileMessagesByLocale =
 			}
 		];
 
-		await knex('system_message_by_locale').insert(
-			messages.map((message) => ({
-				message_id: message.message_id,
-				locale_id: localeId,
-				message_text: message.message_text,
-				created_at: now,
-				updated_at: now
-			}))
-		);
+		await knex('system_message_by_locale')
+			.insert(
+				messages.map((message) => ({
+					message_id: message.message_id,
+					locale_id: localeId,
+					message_text: message.message_text,
+					created_at: now,
+					updated_at: now
+				}))
+			)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

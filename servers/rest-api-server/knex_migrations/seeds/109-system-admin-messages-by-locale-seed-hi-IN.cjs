@@ -3,14 +3,6 @@
 const insertSystemAdminMessagesByLocale =
 	async function insertSystemAdminMessagesByLocale(knex) {
 		const localeId = 'hi-IN';
-		const firstMessageId = 'SYSTEM_ADMIN::SESSION_MANAGER::OTP_MESSAGE_SMS';
-
-		const existingMessage = await knex.raw(
-			`SELECT message_id FROM system_message_by_locale WHERE locale_id = ? AND message_id = ?`,
-			[localeId, firstMessageId]
-		);
-		if (existingMessage?.rows?.[0]?.['message_id']) return;
-
 		const now = knex.fn.now();
 		const messages = [
 			{
@@ -21,8 +13,7 @@ const insertSystemAdminMessagesByLocale =
 			{
 				message_id:
 					'SYSTEM_ADMIN::SESSION_MANAGER::OTP_MESSAGE_RESPONSE',
-				message_text:
-					'आपके पंजीकृत मोबाइल नंबर पर ओटीपी भेज दिया गया है।'
+				message_text: 'आपके पंजीकृत मोबाइल नंबर पर ओटीपी भेज दिया गया है।'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::SESSION_MANAGER::LOGOUT_MESSAGE',
@@ -51,8 +42,7 @@ const insertSystemAdminMessagesByLocale =
 			{
 				message_id:
 					'SYSTEM_ADMIN::SESSION_MANAGER::INVALID_OTP_VALIDATION',
-				message_text:
-					'अमान्य ओटीपी सत्यापन अनुरोध: एक या अधिक गुण अमान्य हैं।'
+				message_text: 'अमान्य ओटीपी सत्यापन अनुरोध: एक या अधिक गुण अमान्य हैं।'
 			},
 			{
 				message_id:
@@ -60,20 +50,23 @@ const insertSystemAdminMessagesByLocale =
 				message_text: 'अमान्य लॉगिन अनुरोध: एक या अधिक गुण अमान्य हैं।'
 			},
 			{
-				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_id:
+					'SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
 				message_text:
-					'{{user.mobile_no}} इस क्रिया को करने के लिए अधिकृत नहीं है।'
+					'प्रोफ़ाइल नहीं बनाई जा सकी। कृपया कुछ देर बाद फिर कोशिश करें।'
+			},
+			{
+				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_text: 'आपको यह कार्रवाई करने की अनुमति नहीं है।'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_OTP',
-				message_text:
-					'{{body.mobile_no}} के लिए प्रोफ़ाइल नहीं बनाई जा सकती। OTP मेल नहीं खाता।'
+				message_text: 'अपना सत्यापन कोड जाँचें और फिर कोशिश करें।'
 			},
 			{
 				message_id:
 					'SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS',
-				message_text:
-					'{{body.mobile_no}} के लिए प्रोफ़ाइल नहीं बनाई जा सकती। इस मोबाइल नंबर के लिए एक सिस्टम एडमिन पहले से मौजूद है।'
+				message_text: 'इस मोबाइल नंबर की प्रोफ़ाइल पहले से मौजूद है।'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_CREATE_REQUEST',
@@ -87,13 +80,11 @@ const insertSystemAdminMessagesByLocale =
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::CONTACT::INVALID_CREATE_REQUEST',
-				message_text:
-					'अमान्य संपर्क निर्माण अनुरोध: एक या अधिक गुण अमान्य हैं।'
+				message_text: 'अमान्य संपर्क निर्माण अनुरोध: एक या अधिक गुण अमान्य हैं।'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::CONTACT::INVALID_UPDATE_REQUEST',
-				message_text:
-					'अमान्य संपर्क अद्यतन अनुरोध: एक या अधिक गुण अमान्य हैं।'
+				message_text: 'अमान्य संपर्क अद्यतन अनुरोध: एक या अधिक गुण अमान्य हैं।'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::CONTACT::CANNOT_DELETE_PRIMARY',
@@ -101,13 +92,11 @@ const insertSystemAdminMessagesByLocale =
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::LOCALE::INVALID_CREATE_REQUEST',
-				message_text:
-					'अमान्य लोकेल निर्माण अनुरोध: एक या अधिक गुण अमान्य हैं।'
+				message_text: 'अमान्य लोकेल निर्माण अनुरोध: एक या अधिक गुण अमान्य हैं।'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::LOCALE::INVALID_UPDATE_REQUEST',
-				message_text:
-					'अमान्य लोकेल अद्यतन अनुरोध: एक या अधिक गुण अमान्य हैं।'
+				message_text: 'अमान्य लोकेल अद्यतन अनुरोध: एक या अधिक गुण अमान्य हैं।'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::LOCALE::CANNOT_DELETE_PRIMARY',
@@ -115,15 +104,18 @@ const insertSystemAdminMessagesByLocale =
 			}
 		];
 
-		await knex('system_message_by_locale').insert(
-			messages.map((message) => ({
-				message_id: message.message_id,
-				locale_id: localeId,
-				message_text: message.message_text,
-				created_at: now,
-				updated_at: now
-			}))
-		);
+		await knex('system_message_by_locale')
+			.insert(
+				messages.map((message) => ({
+					message_id: message.message_id,
+					locale_id: localeId,
+					message_text: message.message_text,
+					created_at: now,
+					updated_at: now
+				}))
+			)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

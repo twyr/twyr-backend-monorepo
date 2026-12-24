@@ -112,18 +112,46 @@ const insertSystemMessageMasterData =
 	async function insertSystemMessageMasterData(knex) {
 		const localeId = 'en-IN'; // Default locale for English messages
 
-		// Step 0: If the data is already in there for this locale, skip...
-		const artifactCount = await knex.raw(
-			`SELECT count(message_id) AS masterdata_count FROM system_message_by_locale WHERE locale_id = ?`,
-			[localeId]
-		);
-		if (Number(artifactCount?.rows?.[0]['masterdata_count'])) return;
-
+		// Insert missing messages even when earlier seeds already populated the catalog.
 		const now = knex.fn.now();
 
 		// Define system messages with their message codes
 		const messages = [
 			// Server-level errors
+			{
+				message_id: 'REST::INVALID_BODY',
+				message_text:
+					'We could not read your request. Please check the information you submitted.'
+			},
+			{
+				message_id: 'REST::ROUTE_NOT_FOUND',
+				message_text: 'We could not find the requested information.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_ALLOWED',
+				message_text:
+					'This action is unavailable for the requested resource.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_LOCALE',
+				message_text:
+					'This language is unavailable. Please choose another language.'
+			},
+			{
+				message_id: 'REST::PAYLOAD_TOO_LARGE',
+				message_text:
+					'The content is too large. Please submit a smaller request.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_MEDIA_TYPE',
+				message_text:
+					'Please submit your request in a supported format such as JSON.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_IMPLEMENTED',
+				message_text:
+					'This server does not support the requested action.'
+			},
 			{
 				message_id: 'UNKNOWN_ERROR',
 				message_text:
@@ -151,6 +179,31 @@ const insertSystemMessageMasterData =
 				message_id: 'INPUT_VALIDATION_ERROR',
 				message_text:
 					'Invalid input. Please check the submitted data and try again.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::MOBILE_NUMBER',
+				message_text:
+					'Enter your mobile number as + followed by 12 digits, including the country code.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::OTP',
+				message_text: 'Enter the 4-digit verification code.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::DATE_OF_BIRTH',
+				message_text: 'Enter your date of birth in YYYY-MM-DD format.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::FIRST_NAME',
+				message_text: 'Enter your first name.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::LAST_NAME',
+				message_text: 'Enter your last name.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::REMOVE_FIELD',
+				message_text: 'Remove this field before submitting the request.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_REQUIRED',
@@ -581,7 +634,10 @@ const insertSystemMessageMasterData =
 			updated_at: now
 		}));
 
-		await knex('system_message_by_locale').insert(localizedMessages);
+		await knex('system_message_by_locale')
+			.insert(localizedMessages)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

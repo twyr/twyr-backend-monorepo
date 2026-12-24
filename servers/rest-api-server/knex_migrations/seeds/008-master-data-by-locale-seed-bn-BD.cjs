@@ -120,17 +120,42 @@ const insertSystemMessageMasterData =
 	async function insertSystemMessageMasterData(knex) {
 		const localeId = 'bn-BD'; // Default locale for Bengali (Bangladesh) messages
 
-		// Step 0: If the data is already in there for this locale, skip...
-		const artifactCount = await knex.raw(
-			`SELECT count(message_id) AS masterdata_count FROM system_message_by_locale WHERE locale_id = ?`,
-			[localeId]
-		);
-		if (Number(artifactCount?.rows?.[0]['masterdata_count'])) return;
-
+		// Insert missing messages even when earlier seeds already populated the catalog.
 		const now = knex.fn.now();
 
 		// Define system messages with their message codes
 		const messages = [
+			{
+				message_id: 'REST::INVALID_BODY',
+				message_text:
+					'আমরা আপনার অনুরোধটি পড়তে পারিনি। অনুগ্রহ করে পাঠানো তথ্য যাচাই করুন।'
+			},
+			{
+				message_id: 'REST::ROUTE_NOT_FOUND',
+				message_text: 'আপনার চাওয়া তথ্য আমরা খুঁজে পাইনি।'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_ALLOWED',
+				message_text: 'নির্বাচিত রিসোর্সে এই কাজটি করা যায় না।'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_LOCALE',
+				message_text:
+					'এই ভাষাটি উপলব্ধ নেই। অনুগ্রহ করে অন্য একটি ভাষা বেছে নিন।'
+			},
+			{
+				message_id: 'REST::PAYLOAD_TOO_LARGE',
+				message_text: 'পাঠানো তথ্যের আকার খুব বড়। অনুগ্রহ করে কম তথ্য পাঠান।'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_MEDIA_TYPE',
+				message_text:
+					'অনুগ্রহ করে JSON-এর মতো কোনো সমর্থিত ফরম্যাটে আপনার অনুরোধটি পাঠান।'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_IMPLEMENTED',
+				message_text: 'এই সার্ভারটি আপনার অনুরোধ করা কাজটি সমর্থন করে না।'
+			},
 			{
 				message_id: 'UNKNOWN_ERROR',
 				message_text:
@@ -150,13 +175,37 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'I18N_REPOSITORY::TRANSLATION_ERROR',
-				message_text:
-					'অনুবাদ ত্রুটি। ভাষাটি সমর্থিত নয়। অসুবিধার জন্য দুঃখিত।'
+				message_text: 'অনুবাদ ত্রুটি। ভাষাটি সমর্থিত নয়। অসুবিধার জন্য দুঃখিত।'
 			},
 			{
 				message_id: 'INPUT_VALIDATION_ERROR',
 				message_text:
 					'অবৈধ ইনপুট। অনুগ্রহ করে পাঠানো তথ্য যাচাই করে আবার চেষ্টা করুন।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::MOBILE_NUMBER',
+				message_text:
+					'মোবাইল নম্বরের শুরুতে + লিখুন, তারপর দেশের কোডসহ ১২টি সংখ্যা লিখুন।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::OTP',
+				message_text: '৪ সংখ্যার যাচাইকরণ কোডটি লিখুন।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::DATE_OF_BIRTH',
+				message_text: 'YYYY-MM-DD ফরম্যাটে আপনার জন্মতারিখ লিখুন।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::FIRST_NAME',
+				message_text: 'আপনার নামের প্রথম অংশ লিখুন।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::LAST_NAME',
+				message_text: 'আপনার নামের শেষ অংশ লিখুন।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::REMOVE_FIELD',
+				message_text: 'অনুরোধ পাঠানোর আগে এই ফিল্ডটি সরিয়ে দিন।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_REQUIRED',
@@ -284,8 +333,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_MIN',
-				message_text:
-					'{{customInfo.limit}} এর চেয়ে বড় বা সমান হতে হবে।'
+				message_text: '{{customInfo.limit}} এর চেয়ে বড় বা সমান হতে হবে।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_MAX',
@@ -439,8 +487,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::FUNCTION_ARITY',
-				message_text:
-					'ঠিক {{customInfo.n}}টি আর্গুমেন্ট গ্রহণ করতে হবে।'
+				message_text: 'ঠিক {{customInfo.n}}টি আর্গুমেন্ট গ্রহণ করতে হবে।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::LINK_REF',
@@ -577,7 +624,10 @@ const insertSystemMessageMasterData =
 			updated_at: now
 		}));
 
-		await knex('system_message_by_locale').insert(localizedMessages);
+		await knex('system_message_by_locale')
+			.insert(localizedMessages)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

@@ -8,7 +8,7 @@ require('koa-redis');
 const localhostOrigin = 'http://localhost:8083';
 const localhostCors = { CORS_ALLOWED_ORIGINS: [localhostOrigin] };
 
-async function withApi(configuration, verify) {
+async function withApi(configuration, verify, messages) {
 	const previousEnvironment = global.serverEnvironment;
 	const createServer = http.createServer;
 	let server;
@@ -29,7 +29,7 @@ async function withApi(configuration, verify) {
 				initialize: () => passthrough,
 				session: () => passthrough
 			},
-			MessageI18N: {
+			MessageI18N: messages ?? {
 				supportedLocales: ['en-IN'],
 				async translate(code) {
 					return code;
@@ -63,7 +63,8 @@ async function withApi(configuration, verify) {
 		http.createServer = createServer;
 		await verify({
 			url: `http://127.0.0.1:${server.address().port}/api/v1`,
-			authenticationCalls: () => authenticationCalls
+			authenticationCalls: () => authenticationCalls,
+			routers: api.routers
 		});
 	} finally {
 		http.createServer = createServer;
@@ -277,5 +278,201 @@ describe('REST API CORS', function () {
 			);
 			assert.deepEqual(await response.json(), { ok: true });
 		});
+	});
+});
+
+describe('REST ingress failures', function () {
+	async function problem(url, options, status, message) {
+		const response = await fetch(url, {
+			...options,
+			headers: { Origin: localhostOrigin, ...options.headers }
+		});
+		assert.equal(response.status, status);
+		assert.match(
+			response.headers.get('content-type'),
+			/^application\/problem\+json/
+		);
+		assert.equal(
+			response.headers.get('access-control-allow-origin'),
+			localhostOrigin
+		);
+		assert.equal(response.headers.get('cache-control'), 'no-store');
+		assert.equal(response.headers.get('content-language'), 'en-IN');
+		const body = await response.json();
+		assert.ok(body.requestId);
+		assert.equal(body.requestId, response.headers.get('x-request-id'));
+		assert.equal(body.statusCode, status);
+		assert.match(body.message, message);
+		assert.doesNotMatch(
+			JSON.stringify(body),
+			/private|SyntaxError|EVASERVER|UNKNOWN_ERROR/
+		);
+		return { body, headers: response.headers };
+	}
+
+	it('rejects invalid, oversized and unsupported bodies before invoking a surface', async function () {
+		await withApi(
+			{ ...localhostCors, MAX_PAYLOAD_SIZE: '16b' },
+			async ({ url, routers }) => {
+				let calls = 0;
+				routers.get('v1').post('/parse', (ctx) => {
+					calls++;
+					ctx.body = { received: ctx.request.body };
+				});
+				for (const [type, body, status, message] of [
+					['application/json', '{"private":', 400, /request/i],
+					['application/vnd.api+json', '{', 400, /request/i],
+					[
+						'application/json',
+						JSON.stringify({ private: '123456789' }),
+						413,
+						/too large/i
+					],
+					['text/plain', 'private'.repeat(4), 413, /too large/i],
+					['application/octet-stream', 'private', 415, /format/i]
+				]) {
+					await problem(
+						url + '/parse',
+						{
+							method: 'POST',
+							headers: { 'Content-Type': type },
+							body
+						},
+						status,
+						message
+					);
+				}
+				for (const [encoding, status, message] of [
+					['gzip', 400, /request/i],
+					['unsupported', 415, /format/i]
+				]) {
+					await problem(
+						url + '/parse',
+						{
+							method: 'POST',
+							headers: {
+								'Content-Type': 'application/json',
+								'Content-Encoding': encoding
+							},
+							body: 'private'
+						},
+						status,
+						message
+					);
+				}
+				assert.equal(calls, 0);
+				for (const [type, body, expected] of [
+					['application/json', '{}', {}],
+					['application/vnd.api+json', '{"id":1}', { id: 1 }],
+					['text/plain', 'ok', 'ok'],
+					['application/xml', '<ok/>', '<ok/>']
+				]) {
+					const response = await fetch(url + '/parse', {
+						method: 'POST',
+						headers: { 'Content-Type': type },
+						body
+					});
+					assert.deepEqual(await response.json(), {
+						received: expected
+					});
+				}
+				assert.equal(calls, 4);
+			}
+		);
+	});
+
+	it('translates REST failures using the selected locale and never looks up a rejected language', async function () {
+		const lookups = [];
+		const messages = {
+			supportedLocales: ['en-IN', 'hi-IN'],
+			async translate(code, locale) {
+				lookups.push([code, locale]);
+				return locale === 'hi-IN'
+					? 'हमें आपके द्वारा माँगी गई जानकारी नहीं मिली।'
+					: 'Please choose another language.';
+			}
+		};
+		await withApi(
+			localhostCors,
+			async ({ url }) => {
+				const response = await fetch(url + '/missing?lang=hi-IN');
+				assert.equal(response.status, 404);
+				assert.equal(response.headers.get('content-language'), 'hi-IN');
+				assert.equal(
+					(await response.json()).message,
+					'हमें आपके द्वारा माँगी गई जानकारी नहीं मिली।'
+				);
+				await problem(
+					url + '/cors-check?lang=private',
+					{},
+					406,
+					/choose another language/i
+				);
+				assert.deepEqual(lookups, [
+					['REST::ROUTE_NOT_FOUND', 'hi-IN'],
+					['REST::UNSUPPORTED_LOCALE', 'en-IN']
+				]);
+			},
+			messages
+		);
+	});
+
+	it('returns a safe locale error and retains the legacy field', async function () {
+		await withApi(localhostCors, async ({ url }) => {
+			const { body } = await problem(
+				url + '/cors-check?lang=private',
+				{},
+				406,
+				/language/i
+			);
+			assert.equal(body.error, body.message);
+		});
+	});
+
+	it('formats router failures across versions without changing Allow, OPTIONS, HEAD or explicit bodies', async function () {
+		await withApi(
+			{ ...localhostCors, MAX_API_VERSION: 2 },
+			async ({ url, routers }) => {
+				routers.get('v2').get('/found', (ctx) => {
+					ctx.body = { ok: true };
+				});
+				routers.get('v1').get('/explicit', (ctx) => {
+					ctx.status = 404;
+					ctx.body = { custom: true };
+				});
+				await problem(url + '/private', {}, 404, /find/i);
+				await problem(
+					url + '/cors-check',
+					{ method: 'PROPFIND' },
+					501,
+					/action/i
+				);
+				const { headers } = await problem(
+					url + '/cors-check',
+					{ method: 'POST' },
+					405,
+					/action/i
+				);
+				assert.match(headers.get('allow'), /GET/);
+				const options = await fetch(url + '/cors-check', {
+					method: 'OPTIONS'
+				});
+				assert.equal(options.status, 200);
+				assert.match(options.headers.get('allow'), /GET/);
+				const head = await fetch(url + '/private', { method: 'HEAD' });
+				assert.equal(head.status, 404);
+				assert.equal(await head.text(), '');
+				assert.deepEqual(
+					await (await fetch(url + '/explicit')).json(),
+					{ custom: true }
+				);
+				assert.deepEqual(
+					await (
+						await fetch(url.replace('/v1', '/v2') + '/found')
+					).json(),
+					{ ok: true }
+				);
+			}
+		);
 	});
 });

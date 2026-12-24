@@ -13,6 +13,11 @@ import { Mutex } from 'async-mutex';
 import { EVASBaseRepository } from '@twyr/framework-classes';
 import { EVASBaseFactory } from '@twyr/framework-classes';
 
+const DEFAULT_LOCALE = 'en-IN';
+const REFRESH_WAIT_MS = 500;
+const RELOAD_COOLDOWN_MS = 30_000;
+const UNAVAILABLE_MESSAGE = 'This message is temporarily unavailable.';
+
 /**
  * @category REST API Server/Repositories/Runtime
  * @subcategory Message I18n
@@ -61,13 +66,7 @@ class MessageI18N extends EVASBaseRepository {
 	async load() {
 		await super.load();
 
-		// Step 1: Configure the enabled locales and their fallbacks.
-		await this.#setupI18N();
-
-		// Step 2: Populate the translation catalogs from the database.
-		await this.#loadTranslations();
-
-		return;
+		this.#catalog = await this.#buildCatalog();
 	}
 
 	/**
@@ -90,7 +89,7 @@ class MessageI18N extends EVASBaseRepository {
 	async unload() {
 		// Unload the base repository and release the translation instance.
 		await super.unload();
-		this.#i18n = undefined;
+		this.#catalog = undefined;
 	}
 	// #endregion
 
@@ -109,286 +108,200 @@ class MessageI18N extends EVASBaseRepository {
 	 * @returns {object} Bound translation helpers and supported locales.
 	 */
 	get interface() {
+		const repository = this;
 		return {
 			translate: this.#translate.bind(this),
-			supportedLocales: this.#enabledLocales
-				? [...this.#enabledLocales]
-				: []
+			translateWithLocale: this.#translateWithLocale.bind(this),
+			get supportedLocales() {
+				return [...(repository.#catalog?.locales ?? [])];
+			}
 		};
 	}
 	// #endregion
 
 	// #region Private Methods
 	/**
-	 * Initializes the i18n library with enabled locales and fallback mappings from the database.
+	 * Build a complete, independent translator before replacing the live catalog.
 	 *
-	 * @category REST API Server/Repositories/Runtime
-	 * @subcategory Message I18n
-	 *
-	 * @memberof MessageI18N
-	 * @async
-	 * @instance
-	 * @private
-	 * @function
-	 * @name #setupI18N
-	 *
-	 * @returns {Promise<void>} Resolves after the i18n instance is configured.
+	 * @returns {Promise<object>} A fully loaded catalog.
 	 */
-	async #setupI18N() {
-		const databaseRepository =
-			await this.iocContainer.resolve('SQLDatabase');
-
-		// Step 1: Load the enabled locales
-		let enabledLocales = await databaseRepository.raw(
-			`SELECT code FROM locale_master WHERE is_enabled = true;`
+	async #buildCatalog() {
+		const database = await this.iocContainer.resolve('SQLDatabase');
+		const { rows } = await database.raw(
+			'SELECT code FROM locale_master WHERE is_enabled = true;'
 		);
-		this.#enabledLocales = enabledLocales.rows.map((row) => row.code) ?? [];
+		const locales = rows.map((row) => row.code);
+		const fallbacks = new Map(locales.map((code) => [code, []]));
+		const rules = await database('locale_fallback_master')
+			.select('locale_code', 'fallback_locale_code', 'priority')
+			.whereIn('locale_code', locales);
+		for (const rule of rules.sort((a, b) => a.priority - b.priority)) {
+			if (fallbacks.has(rule.fallback_locale_code)) {
+				fallbacks
+					.get(rule.locale_code)
+					?.push(rule.fallback_locale_code);
+			}
+		}
 
-		// Step 2: Prepare an empty catalog for each enabled locale
-		const staticCatalog = {};
-		(this.#enabledLocales ?? []).forEach((el) => {
-			// eslint-disable-next-line security/detect-object-injection
-			staticCatalog[el] = {};
-		});
+		const messages = await database('system_message_by_locale')
+			.select('message_id', 'locale_id', 'message_text')
+			.whereIn('locale_id', locales);
+		const catalog = new Map(
+			locales.map((code) => [code, Object.create(null)])
+		);
+		for (const { message_id, locale_id, message_text } of messages) {
+			if (
+				typeof message_text !== 'string' ||
+				!message_text.trim() ||
+				message_text.trim() === message_id ||
+				message_text.startsWith('EVASERVER::') ||
+				message_text === 'I18N_REPOSITORY::TRANSLATION_ERROR'
+			)
+				continue;
+			const entries = catalog.get(locale_id);
+			if (entries) Reflect.set(entries, message_id, message_text);
+		}
 
-		// TODO: Write a DB FUNCTION to walk up the priority tree of fallbacks
-		// and return the full list of fallbacks for each locale.
-		// For now, just get the direct fallbacks
+		if (
+			this.#catalog &&
+			![...catalog.values()].some(
+				(entries) => Object.keys(entries).length
+			)
+		) {
+			throw new Error('Empty replacement translation catalog');
+		}
 
-		// Step 3: Load the highest-priority direct fallback for each locale
-		const fallbackLocales = await databaseRepository(
-			'locale_fallback_master'
-		)
-			.select('locale_code', 'fallback_locale_code')
-			.whereIn('locale_code', this.#enabledLocales)
-			.andWhere('priority', 1);
-
-		const i18nFallbacks = {};
-		(fallbackLocales ?? []).forEach((row) => {
-			const { locale_code, fallback_locale_code } = row;
-			// eslint-disable-next-line security/detect-object-injection
-			i18nFallbacks[locale_code] = fallback_locale_code;
-		});
-
-		// Step 4: Setup the i18n instance
-		let I18n = await import('i18n');
-		I18n = I18n['default'];
-
-		I18n.configure({
-			debug: global.serverEnvironment !== 'production',
-			locales: this.#enabledLocales,
-			staticCatalog: staticCatalog,
-			fallbacks: i18nFallbacks,
-			defaultLocale: 'en-IN',
+		// The module-level i18n.configure mutates a process-wide singleton.
+		const { I18n } = await import('i18n');
+		const translator = new I18n({
+			staticCatalog: Object.fromEntries(catalog),
+			defaultLocale: DEFAULT_LOCALE,
 			objectNotation: false,
 			updateFiles: false,
 			syncFiles: false,
 			autoReload: false,
-
-			logDebugFn: this.#i18nDebugLog.bind(this),
-			logWarnFn: this.#i18nWarnLog.bind(this),
-			logErrorFn: this.#i18nErrorLog.bind(this)
+			logDebugFn: () => {},
+			logWarnFn: () => this.#warn('Translation library warning'),
+			logErrorFn: () => this.#warn('Translation library error')
 		});
-
-		this.#i18n = I18n;
+		return { locales, fallbacks, catalog, translator };
 	}
 
 	/**
-	 * Loads translated system messages from the database into the configured i18n catalog.
+	 * Only render known entries. The library may otherwise synthesize missing keys.
 	 *
-	 * @category REST API Server/Repositories/Runtime
-	 * @subcategory Message I18n
-	 *
-	 * @memberof MessageI18N
-	 * @async
-	 * @instance
-	 * @private
-	 * @function
-	 * @name #loadTranslations
-	 *
-	 * @returns {Promise<void>} Resolves after all translations are loaded.
-	 */
-	async #loadTranslations() {
-		const databaseRepository =
-			await this.iocContainer.resolve('SQLDatabase');
-
-		// Step 1: Fetch messages for enabled locales from the database
-		let systemMessages = await databaseRepository(
-			'system_message_by_locale'
-		)
-			.select('message_id', 'locale_id', 'message_text')
-			.whereIn('locale_id', this.#enabledLocales);
-
-		// Step 2: Group message text by locale and message identifier
-		const i18nCatalog = {};
-		for (const systemMessage of systemMessages) {
-			const { message_id, locale_id, message_text } = systemMessage;
-
-			// eslint-disable-next-line security/detect-object-injection
-			if (!i18nCatalog[locale_id]) {
-				// eslint-disable-next-line security/detect-object-injection
-				i18nCatalog[locale_id] = {};
-			}
-
-			// eslint-disable-next-line security/detect-object-injection
-			i18nCatalog[locale_id][message_id] = message_text;
-		}
-
-		// Step 3: Populate each locale catalog with its stored messages
-		for (const localeCode of Object.keys(i18nCatalog)) {
-			this.#i18n.addLocale(localeCode);
-			this.#i18n.setLocale(localeCode);
-
-			const localeCatalog = this.#i18n.getCatalog(localeCode);
-			// eslint-disable-next-line security/detect-object-injection
-			for (const messageCode of Object.keys(i18nCatalog[localeCode])) {
-				// eslint-disable-next-line security/detect-object-injection
-				localeCatalog[messageCode] =
-					// eslint-disable-next-line security/detect-object-injection
-					i18nCatalog[localeCode][messageCode];
-			}
-		}
-		return;
-	}
-
-	/**
-	 * Translates a message key for a locale, reloading catalogs on cache misses.
-	 *
-	 * @category REST API Server/Repositories/Runtime
-	 * @subcategory Message I18n
-	 *
-	 * @memberof MessageI18N
-	 * @async
-	 * @instance
-	 * @private
-	 * @function
-	 * @name #translate
-	 *
-	 * @param {string} key - Message key to translate.
+	 * @param {string} key - Catalog identifier.
 	 * @param {string} locale - Requested locale.
-	 * @param {object} variables - Template variables passed to i18n.
-	 * @returns {Promise<string>} The translated message.
+	 * @param {object} [variables] - Interpolation values.
+	 * @returns {object|undefined} Message and locale when found.
+	 */
+	#lookup(key, locale, variables) {
+		const snapshot = this.#catalog;
+		if (!snapshot) return undefined;
+		const candidates = new Set([
+			locale,
+			...(snapshot.fallbacks.get(locale) ?? []),
+			DEFAULT_LOCALE
+		]);
+		for (const candidate of candidates) {
+			const entries = snapshot.catalog.get(candidate);
+			if (!entries || !Object.hasOwn(entries, key)) continue;
+			try {
+				const message = snapshot.translator.__(
+					{ phrase: key, locale: candidate },
+					variables
+				);
+				if (
+					typeof message === 'string' &&
+					message.trim() &&
+					message !== key
+				) {
+					return { message, locale: candidate };
+				}
+			} catch {
+				// A malformed template must not prevent trying the next locale.
+				void this.#warn('Unable to render a translation');
+			}
+		}
+		return undefined;
+	}
+
+	/**
+	 * Coalesce concurrent misses and throttle retries, including failed reloads.
+	 *
+	 * @returns {Promise<void>} Resolves on completion or timeout.
+	 */
+	async #refresh() {
+		if (this.#pendingRefresh) return this.#pendingRefresh;
+		if (!this.#catalog || Date.now() < this.#nextRefresh) return;
+		const previous = this.#catalog;
+		// The database operation stays shared after the caller's deadline.
+		let timer;
+		const deadline = new Promise((resolve) => {
+			timer = setTimeout(resolve, REFRESH_WAIT_MS);
+		});
+		const loading = this.#buildCatalog()
+			.then((next) => {
+				// An unload may have completed while the database was responding.
+				if (this.#catalog === previous) this.#catalog = next;
+			})
+			.catch(() => {
+				void this.#warn(
+					'Translation refresh failed. Keeping the previous catalog.'
+				);
+			})
+			.finally(() => {
+				clearTimeout(timer);
+				this.#nextRefresh = Date.now() + RELOAD_COOLDOWN_MS;
+				this.#pendingRefresh = undefined;
+			});
+		this.#pendingRefresh = Promise.race([loading, deadline]);
+		return this.#pendingRefresh;
+	}
+
+	/**
+	 * Return the rendered message and its actual locale, or undefined on a miss.
+	 *
+	 * @param {string} key - Catalog identifier.
+	 * @param {string} locale - Requested locale.
+	 * @param {object} [variables] - Interpolation values.
+	 * @returns {Promise<object|undefined>} Message and locale when found.
+	 */
+	async #translateWithLocale(key, locale, variables) {
+		const match = this.#lookup(key, locale, variables);
+		if (match) return match;
+		await this.#refresh();
+		return this.#lookup(key, locale, variables);
+	}
+
+	/**
+	 * Preserve the string API used by session and notification callers.
+	 *
+	 * @param {string} key - Catalog identifier.
+	 * @param {string} locale - Requested locale.
+	 * @param {object} [variables] - Interpolation values.
+	 * @returns {Promise<string>} Message or safe fallback.
 	 */
 	async #translate(key, locale, variables) {
-		// Step 1: Translate the message key with the supplied locale and variables
-		let translatedMessage = this.#i18n.__(
-			{ phrase: key, locale: locale },
-			variables
-		);
-
-		// Step 2: Reload locale catalogs under the mutex when the key is missing.
-		if (translatedMessage === key) {
-			await this.#translationReloadMutex.runExclusive(async () => {
-				this.#i18n = undefined;
-				await this.#setupI18N();
-				await this.#loadTranslations();
-			});
-		}
-
-		// Step 3: Retry translation with the refreshed catalog.
-		if (translatedMessage === key) {
-			translatedMessage = this.#i18n.__(
-				{ phrase: key, locale: locale },
-				variables
-			);
-		}
-
-		// Step 4: Try the generic translation error message in the requested locale.
-		if (translatedMessage === key) {
-			translatedMessage = this.#i18n.__(
-				{
-					phrase: 'I18N_REPOSITORY::TRANSLATION_ERROR',
-					locale: locale
-				},
-				variables
-			);
-		}
-
-		// Step 5: Fall back to the generic translation error message in English.
-		if (translatedMessage === key) {
-			translatedMessage = this.#i18n.__(
-				{
-					phrase: 'I18N_REPOSITORY::TRANSLATION_ERROR',
-					locale: 'en-IN'
-				},
-				variables
-			);
-		}
-
-		return translatedMessage;
+		const result = await this.#translateWithLocale(key, locale, variables);
+		return result?.message ?? UNAVAILABLE_MESSAGE;
 	}
 
-	/**
-	 * Writes i18n debug messages through the shared logger.
-	 *
-	 * @category REST API Server/Repositories/Runtime
-	 * @subcategory Message I18n
-	 *
-	 * @memberof MessageI18N
-	 * @async
-	 * @instance
-	 * @private
-	 * @function
-	 * @name #i18nDebugLog
-	 *
-	 * @param {string} message - Debug message emitted by the i18n library.
-	 * @returns {Promise<void>} Resolves after the message is logged.
-	 */
-	async #i18nDebugLog(message) {
-		// Forward the diagnostic event to the shared logger.
-		const logger = await this.iocContainer.resolve('Logger');
-		logger.debug(`i18n::debug: ${message}`);
-	}
-
-	/**
-	 * Writes i18n warning messages through the shared logger.
-	 *
-	 * @category REST API Server/Repositories/Runtime
-	 * @subcategory Message I18n
-	 *
-	 * @memberof MessageI18N
-	 * @async
-	 * @instance
-	 * @private
-	 * @function
-	 * @name #i18nWarnLog
-	 *
-	 * @param {string} message - Warning message emitted by the i18n library.
-	 * @returns {Promise<void>} Resolves after the message is logged.
-	 */
-	async #i18nWarnLog(message) {
-		// Forward the diagnostic event to the shared logger.
-		const logger = await this.iocContainer.resolve('Logger');
-		logger.warn(`i18n::warn: ${message}`);
-	}
-
-	/**
-	 * Writes i18n error messages through the shared logger.
-	 *
-	 * @category REST API Server/Repositories/Runtime
-	 * @subcategory Message I18n
-	 *
-	 * @memberof MessageI18N
-	 * @async
-	 * @instance
-	 * @private
-	 * @function
-	 * @name #i18nErrorLog
-	 *
-	 * @param {string} message - Error message emitted by the i18n library.
-	 * @returns {Promise<void>} Resolves after the message is logged.
-	 */
-	async #i18nErrorLog(message) {
-		// Forward the diagnostic event to the shared logger.
-		const logger = await this.iocContainer.resolve('Logger');
-		logger.error(`i18n::error: ${message}`);
+	async #warn(message) {
+		try {
+			const logger = await this.iocContainer.resolve('Logger');
+			await logger.warn(message);
+		} catch {
+			// Diagnostics must not reject the request or an i18n callback.
+			console.warn(message);
+		}
 	}
 	// #endregion
 
 	// #region Private Fields
-	#i18n = undefined;
-	#enabledLocales = undefined;
-	#translationReloadMutex = new Mutex();
+	#catalog;
+	#pendingRefresh;
+	#nextRefresh = 0;
 	// #endregion
 }
 

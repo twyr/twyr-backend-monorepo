@@ -3,14 +3,6 @@
 const insertSystemAdminMessagesByLocale =
 	async function insertSystemAdminMessagesByLocale(knex) {
 		const localeId = 'kn-IN';
-		const firstMessageId = 'SYSTEM_ADMIN::SESSION_MANAGER::OTP_MESSAGE_SMS';
-
-		const existingMessage = await knex.raw(
-			`SELECT message_id FROM system_message_by_locale WHERE locale_id = ? AND message_id = ?`,
-			[localeId, firstMessageId]
-		);
-		if (existingMessage?.rows?.[0]?.['message_id']) return;
-
 		const now = knex.fn.now();
 		const messages = [
 			{
@@ -25,14 +17,12 @@ const insertSystemAdminMessagesByLocale =
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::SESSION_MANAGER::LOGOUT_MESSAGE',
-				message_text:
-					'ಸಿಸ್ಟಮ್ ಆಡ್ಮಿನ್ ಲಾಗ್ ಔಟ್ ಆಗಿದ್ದಾರೆ: {{userName}}.'
+				message_text: 'ಸಿಸ್ಟಮ್ ಆಡ್ಮಿನ್ ಲಾಗ್ ಔಟ್ ಆಗಿದ್ದಾರೆ: {{userName}}.'
 			},
 			{
 				message_id:
 					'SYSTEM_ADMIN::SESSION_MANAGER::EXISTING_ACTIVE_SESSION',
-				message_text:
-					'ಸಕ್ರಿಯ ಸಿಸ್ಟಮ್ ಆಡ್ಮಿನ್ ಸೆಷನ್ ಈಗಾಗಲೇ ಅಸ್ತಿತ್ವದಲ್ಲಿದೆ.'
+				message_text: 'ಸಕ್ರಿಯ ಸಿಸ್ಟಮ್ ಆಡ್ಮಿನ್ ಸೆಷನ್ ಈಗಾಗಲೇ ಅಸ್ತಿತ್ವದಲ್ಲಿದೆ.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::SESSION_MANAGER::NO_ACTIVE_SESSION',
@@ -41,8 +31,7 @@ const insertSystemAdminMessagesByLocale =
 			{
 				message_id:
 					'SYSTEM_ADMIN::SESSION_MANAGER::AUTHORIZATION_FAILURE',
-				message_text:
-					'ಸಕ್ರಿಯ ಸಿಸ್ಟಮ್ ಆಡ್ಮಿನ್ ಸೆಷನ್‌ಗೆ ಈ ಕಾರ್ಯಕ್ಕೆ ಅನುಮತಿ ಇಲ್ಲ.'
+				message_text: 'ಸಕ್ರಿಯ ಸಿಸ್ಟಮ್ ಆಡ್ಮಿನ್ ಸೆಷನ್‌ಗೆ ಈ ಕಾರ್ಯಕ್ಕೆ ಅನುಮತಿ ಇಲ್ಲ.'
 			},
 			{
 				message_id:
@@ -63,20 +52,23 @@ const insertSystemAdminMessagesByLocale =
 					'ಅಮಾನ್ಯ ಲಾಗಿನ್ ವಿನಂತಿ: ಒಂದು ಅಥವಾ ಹೆಚ್ಚು ಗುಣಲಕ್ಷಣಗಳು ಅಮાન્યವಾಗಿವೆ.'
 			},
 			{
-				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_id:
+					'SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
 				message_text:
-					'{{user.mobile_no}} ಅವರಿಗೆ ಈ ಕ್ರಿಯೆಯನ್ನು ನಿರ್ವಹಿಸಲು ಅನುಮತಿ ಇಲ್ಲ.'
+					'ಪ್ರೊಫೈಲ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+			},
+			{
+				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_text: 'ಈ ಕ್ರಿಯೆಯನ್ನು ಮಾಡಲು ನಿಮಗೆ ಅನುಮತಿ ಇಲ್ಲ.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_OTP',
-				message_text:
-					'{{body.mobile_no}}ಗಾಗಿ ಪ್ರೊಫೈಲ್ ರಚಿಸಲಾಗುವುದಿಲ್ಲ. OTP ಹೊಂದಿಕೆಯಾಗಿಲ್ಲ.'
+				message_text: 'ನಿಮ್ಮ ಪರಿಶೀಲನಾ ಕೋಡ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
 			},
 			{
 				message_id:
 					'SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS',
-				message_text:
-					'{{body.mobile_no}}ಗಾಗಿ ಪ್ರೊಫೈಲ್ ರಚಿಸಲಾಗುವುದಿಲ್ಲ. ಈ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಗೆ ಈಗಾಗಲೇ ಒಬ್ಬ ಸಿಸ್ಟಮ್ ಆಡ್ಮಿನ್ ಇದ್ದಾನೆ.'
+				message_text: 'ಈ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಗೆ ಈಗಾಗಲೇ ಪ್ರೊಫೈಲ್ ಇದೆ.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_CREATE_REQUEST',
@@ -118,15 +110,18 @@ const insertSystemAdminMessagesByLocale =
 			}
 		];
 
-		await knex('system_message_by_locale').insert(
-			messages.map((message) => ({
-				message_id: message.message_id,
-				locale_id: localeId,
-				message_text: message.message_text,
-				created_at: now,
-				updated_at: now
-			}))
-		);
+		await knex('system_message_by_locale')
+			.insert(
+				messages.map((message) => ({
+					message_id: message.message_id,
+					locale_id: localeId,
+					message_text: message.message_text,
+					created_at: now,
+					updated_at: now
+				}))
+			)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

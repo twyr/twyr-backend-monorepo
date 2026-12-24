@@ -17,6 +17,7 @@ import { Mutex } from 'async-mutex';
 import { v4 as uuidv4 } from 'uuid';
 import { TimeUnit } from '@valkey/valkey-glide';
 
+import { AppError, AppErrorCategory } from '@twyr/framework-classes';
 import { EVASBaseIngressSurface } from '@twyr/framework-classes';
 import { EVASBaseFactory } from '@twyr/framework-classes';
 
@@ -296,16 +297,10 @@ class RestApi extends EVASBaseIngressSurface {
 				ctxt?.state?.user?.['primary_locale'] ??
 				'en-IN';
 
-			const isLocaleSupported =
-				await i18nRepository.supportedLocales.includes(localeId);
-
-			if (!isLocaleSupported) {
-				ctxt.status = 406;
-				ctxt.body = {
-					error: `Locale ${localeId} is not supported`
-				};
-
-				return;
+			if (!i18nRepository.supportedLocales.includes(localeId)) {
+				throw new AppError('EVASERVER::REST::UNSUPPORTED_LOCALE', {
+					category: AppErrorCategory.INVALID_REQUEST
+				});
 			}
 
 			ctxt.locale = localeId;
@@ -324,13 +319,55 @@ class RestApi extends EVASBaseIngressSurface {
 			extendTypes: {
 				json: ['application/x-javascript', 'application/vnd.api+json']
 			},
-			onError: this.#handleKoaBodyParserError.bind(this)
+			onerror: this.#handleKoaBodyParserError.bind(this)
 		};
 
 		let koaBodyParser = await import('koa-bodyparser');
 		koaBodyParser = koaBodyParser['default'];
 
 		this.#koaApp.use(koaBodyParser(bodyParserConfig));
+
+		// koa-bodyparser sets rawBody for every parsed format and skips unknown ones.
+		this.#koaApp.use(async (ctxt, next) => {
+			const hasBody =
+				ctxt.request.length > 0 || ctxt.get('transfer-encoding');
+			if (
+				hasBody &&
+				!ctxt.disableBodyParser &&
+				ctxt.request.rawBody === undefined
+			) {
+				throw new AppError('EVASERVER::REST::UNSUPPORTED_MEDIA_TYPE', {
+					category: AppErrorCategory.INVALID_REQUEST
+				});
+			}
+
+			// Let all version routers finish negotiating methods and setting Allow.
+			await next();
+			if (
+				ctxt.body != null ||
+				ctxt.headerSent ||
+				!ctxt.writable ||
+				ctxt.respond === false
+			)
+				return;
+			switch (ctxt.status) {
+				case 404:
+					throw new AppError('EVASERVER::REST::ROUTE_NOT_FOUND', {
+						category: AppErrorCategory.NOT_FOUND
+					});
+				case 405:
+					throw new AppError('EVASERVER::REST::METHOD_NOT_ALLOWED', {
+						category: AppErrorCategory.INVALID_REQUEST
+					});
+				case 501:
+					throw new AppError(
+						'EVASERVER::REST::METHOD_NOT_IMPLEMENTED',
+						{
+							category: AppErrorCategory.INVALID_REQUEST
+						}
+					);
+			}
+		});
 
 		// Step 4: Attach a router for each supported API version
 		let Router = await import('@koa/router');
@@ -678,27 +715,32 @@ class RestApi extends EVASBaseIngressSurface {
 	 * @subcategory REST API
 	 *
 	 * @memberof RestApi
-	 * @async
 	 * @instance
 	 * @private
 	 * @function
 	 * @name #handleKoaBodyParserError
-	 *
-	 * @returns {Promise<void>} Resolves after the error is logged.
-	 *
-	 * @description
-	 * Logs request-body parsing errors raised by the body-parser middleware.
+	 * @param {Error} error - Failure from koa-bodyparser.
+	 * @throws {Error} Stops dispatch because koa-bodyparser calls onerror synchronously.
 	 */
-	async #handleKoaBodyParserError() {
-		// Log the request-body parsing error through the shared logger.
-		const logger = await this.iocContainer.resolve('Logger');
-		logger.error(
-			`Koa Body Parser Error: ${safeJsonStringify(
-				arguments,
-				undefined,
-				'\t'
-			)}`
-		);
+	#handleKoaBodyParserError(error) {
+		const status = error.status ?? error.statusCode;
+		let code;
+		if (status === 413) code = 'EVASERVER::REST::PAYLOAD_TOO_LARGE';
+		else if (status === 415)
+			code = 'EVASERVER::REST::UNSUPPORTED_MEDIA_TYPE';
+		else if (
+			status === 400 ||
+			error instanceof SyntaxError ||
+			error.code === 'Z_DATA_ERROR' ||
+			error.code === 'Z_BUF_ERROR'
+		)
+			code = 'EVASERVER::REST::INVALID_BODY';
+		else throw error;
+
+		throw new AppError(code, {
+			category: AppErrorCategory.INVALID_REQUEST,
+			cause: error
+		});
 	}
 	// #endregion
 

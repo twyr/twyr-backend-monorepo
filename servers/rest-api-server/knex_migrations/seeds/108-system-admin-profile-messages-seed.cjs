@@ -3,13 +3,6 @@
 exports.seed = async function (knex) {
 	console.log('Processing 108-system-admin-profile-messages-seed.cjs');
 
-	const firstMessageId = 'SYSTEM_ADMIN::SESSION_MANAGER::OTP_MESSAGE_SMS';
-	const existingMessage = await knex.raw(
-		`SELECT id FROM system_message_master WHERE id = ?`,
-		[firstMessageId]
-	);
-	if (existingMessage?.rows?.[0]?.['id']) return;
-
 	const now = knex.fn.now();
 	const messageIds = [
 		'SYSTEM_ADMIN::SESSION_MANAGER::OTP_MESSAGE_SMS',
@@ -21,6 +14,7 @@ exports.seed = async function (knex) {
 		'SYSTEM_ADMIN::SESSION_MANAGER::INVALID_OTP_REQUEST',
 		'SYSTEM_ADMIN::SESSION_MANAGER::INVALID_OTP_VALIDATION',
 		'SYSTEM_ADMIN::SESSION_MANAGER::INVALID_LOGIN_REQUEST',
+		'SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
 		'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
 		'SYSTEM_ADMIN::PROFILE::INVALID_OTP',
 		'SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS',
@@ -34,11 +28,14 @@ exports.seed = async function (knex) {
 		'SYSTEM_ADMIN::LOCALE::CANNOT_DELETE_PRIMARY'
 	];
 
-	await knex('system_message_master').insert(
-		messageIds.map((messageId) => ({
-			id: messageId,
-			created_at: now,
-			updated_at: now
-		}))
-	);
+	await knex('system_message_master')
+		.insert(
+			messageIds.map((messageId) => ({
+				id: messageId,
+				created_at: now,
+				updated_at: now
+			}))
+		)
+		.onConflict('id')
+		.ignore();
 };

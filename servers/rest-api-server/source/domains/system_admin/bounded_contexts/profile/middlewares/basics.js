@@ -11,7 +11,11 @@ import safeJsonStringify from 'safe-json-stringify';
 import { Mutex } from 'async-mutex';
 
 import { createErrorForPropagation } from '@twyr/error-serializer';
-import { EVASBaseFactory } from '@twyr/framework-classes';
+import {
+	AppError,
+	AppErrorCategory,
+	EVASBaseFactory
+} from '@twyr/framework-classes';
 
 import { SystemAdminBaseMiddleware } from 'baseclass:middleware';
 
@@ -226,12 +230,10 @@ export class Basics extends SystemAdminBaseMiddleware {
 		});
 
 		if (existingUser) {
-			const userError = new Error(
-				'EVASERVER::SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS'
+			throw new AppError(
+				'EVASERVER::SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS',
+				{ category: AppErrorCategory.CONFLICT }
 			);
-			userError.code =
-				'EVASERVER::SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS';
-			throw userError;
 		}
 
 		// Step 3: Localize the submitted name fields.
@@ -257,12 +259,10 @@ export class Basics extends SystemAdminBaseMiddleware {
 		});
 
 		if (!mobileContactType?.id) {
-			const userError = new Error(
-				'EVASERVER::SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND'
+			throw new AppError(
+				'EVASERVER::SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
+				{ category: AppErrorCategory.INTERNAL }
 			);
-			userError.code =
-				'EVASERVER::SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND';
-			throw userError;
 		}
 
 		// Step 5: Remove generated fields and fields stored in related records.

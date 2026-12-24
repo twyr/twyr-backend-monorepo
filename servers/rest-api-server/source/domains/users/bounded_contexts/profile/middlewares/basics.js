@@ -11,7 +11,11 @@ import safeJsonStringify from 'safe-json-stringify';
 import { Mutex } from 'async-mutex';
 
 import { createErrorForPropagation } from '@twyr/error-serializer';
-import { EVASBaseFactory } from '@twyr/framework-classes';
+import {
+	AppError,
+	AppErrorCategory,
+	EVASBaseFactory
+} from '@twyr/framework-classes';
 
 import { UserBaseMiddleware } from 'baseclass:middleware';
 
@@ -226,11 +230,9 @@ export class Basics extends UserBaseMiddleware {
 		});
 
 		if (user.otp !== otpNumber) {
-			const userError = new Error(
-				'EVASERVER::USERS::PROFILE::INVALID_OTP'
-			);
-			userError.code = 'EVASERVER::USERS::PROFILE::INVALID_OTP';
-			throw userError;
+			throw new AppError('EVASERVER::USERS::PROFILE::INVALID_OTP', {
+				category: AppErrorCategory.UNAUTHENTICATED
+			});
 		}
 
 		// Step 3: Reject a duplicate active profile for the supplied mobile number.
@@ -242,11 +244,10 @@ export class Basics extends UserBaseMiddleware {
 		});
 
 		if (existingUser) {
-			const userError = new Error(
-				'EVASERVER::USERS::PROFILE::USER_ALREADY_EXISTS'
+			throw new AppError(
+				'EVASERVER::USERS::PROFILE::USER_ALREADY_EXISTS',
+				{ category: AppErrorCategory.CONFLICT }
 			);
-			userError.code = 'EVASERVER::USERS::PROFILE::USER_ALREADY_EXISTS';
-			throw userError;
 		}
 
 		// Step 4: Localize the submitted name fields.
@@ -272,12 +273,10 @@ export class Basics extends UserBaseMiddleware {
 		});
 
 		if (!mobileContactType?.id) {
-			const userError = new Error(
-				'EVASERVER::USERS::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND'
+			throw new AppError(
+				'EVASERVER::USERS::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
+				{ category: AppErrorCategory.INTERNAL }
 			);
-			userError.code =
-				'EVASERVER::USERS::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND';
-			throw userError;
 		}
 
 		// Step 6: Remove generated fields and fields stored in related records.

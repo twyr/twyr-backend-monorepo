@@ -112,18 +112,41 @@ const insertSystemMessageMasterData =
 	async function insertSystemMessageMasterData(knex) {
 		const localeId = 'hi-IN'; // Default locale for English messages
 
-		// Step 0: If the data is already in there for this locale, skip...
-		const artifactCount = await knex.raw(
-			`SELECT count(message_id) AS masterdata_count FROM system_message_by_locale WHERE locale_id = ?`,
-			[localeId]
-		);
-		if (Number(artifactCount?.rows?.[0]['masterdata_count'])) return;
-
+		// Insert missing messages even when earlier seeds already populated the catalog.
 		const now = knex.fn.now();
 
 		// Define system messages with their message codes
 		const messages = [
 			// Server-level errors
+			{
+				message_id: 'REST::INVALID_BODY',
+				message_text:
+					'हम आपका अनुरोध पढ़ नहीं पाए। कृपया भेजी गई जानकारी जाँचें।'
+			},
+			{
+				message_id: 'REST::ROUTE_NOT_FOUND',
+				message_text: 'हमें आपके द्वारा माँगी गई जानकारी नहीं मिली।'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_ALLOWED',
+				message_text: 'चुने गए संसाधन पर यह कार्रवाई नहीं की जा सकती।'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_LOCALE',
+				message_text: 'यह भाषा उपलब्ध नहीं है। कृपया कोई दूसरी भाषा चुनें।'
+			},
+			{
+				message_id: 'REST::PAYLOAD_TOO_LARGE',
+				message_text: 'भेजी गई सामग्री बहुत बड़ी है। कृपया कम सामग्री भेजें।'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_MEDIA_TYPE',
+				message_text: 'कृपया अपना अनुरोध JSON जैसे किसी समर्थित प्रारूप में भेजें।'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_IMPLEMENTED',
+				message_text: 'यह सर्वर अनुरोधित कार्रवाई का समर्थन नहीं करता।'
+			},
 			{
 				message_id: 'UNKNOWN_ERROR',
 				message_text:
@@ -139,8 +162,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'AUTH_REPOSITORY::OTP_EXPIRED_OR_INVALID',
-				message_text:
-					'ओटीपी अमान्य है या उसकी समय-सीमा समाप्त हो गई है।'
+				message_text: 'ओटीपी अमान्य है या उसकी समय-सीमा समाप्त हो गई है।'
 			},
 			{
 				message_id: 'I18N_REPOSITORY::TRANSLATION_ERROR',
@@ -152,6 +174,31 @@ const insertSystemMessageMasterData =
 				message_id: 'INPUT_VALIDATION_ERROR',
 				message_text:
 					'अमान्य इनपुट। कृपया भेजे गए डेटा की जांच करें और फिर से प्रयास करें।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::MOBILE_NUMBER',
+				message_text:
+					'मोबाइल नंबर की शुरुआत में + लिखें, फिर देश के कोड सहित 12 अंक दर्ज करें।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::OTP',
+				message_text: '4 अंकों का सत्यापन कोड दर्ज करें।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::DATE_OF_BIRTH',
+				message_text: 'अपनी जन्मतिथि YYYY-MM-DD प्रारूप में दर्ज करें।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::FIRST_NAME',
+				message_text: 'अपना पहला नाम दर्ज करें।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::LAST_NAME',
+				message_text: 'अपना उपनाम दर्ज करें।'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::REMOVE_FIELD',
+				message_text: 'अनुरोध भेजने से पहले यह फ़ील्ड हटाएँ।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_REQUIRED',
@@ -195,8 +242,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_ONE',
-				message_text:
-					'अनुमत विकल्पों में से किसी एक से बिल्कुल मेल खाना चाहिए।'
+				message_text: 'अनुमत विकल्पों में से किसी एक से बिल्कुल मेल खाना चाहिए।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_BASE',
@@ -213,13 +259,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_MAX',
-				message_text:
-					'अधिकतम {{customInfo.limit}} अक्षर लंबा होना चाहिए।'
+				message_text: 'अधिकतम {{customInfo.limit}} अक्षर लंबा होना चाहिए।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_LENGTH',
-				message_text:
-					'बिल्कुल {{customInfo.limit}} अक्षर लंबा होना चाहिए।'
+				message_text: 'बिल्कुल {{customInfo.limit}} अक्षर लंबा होना चाहिए।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_ALPHANUM',
@@ -360,8 +404,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_LENGTH',
-				message_text:
-					'बिल्कुल {{customInfo.limit}} आइटम शामिल होने चाहिए।'
+				message_text: 'बिल्कुल {{customInfo.limit}} आइटम शामिल होने चाहिए।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_UNIQUE',
@@ -385,8 +428,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_MIN',
-				message_text:
-					'कम से कम {{customInfo.limit}} कुंजियाँ होनी चाहिए।'
+				message_text: 'कम से कम {{customInfo.limit}} कुंजियाँ होनी चाहिए।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_MAX',
@@ -394,8 +436,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_LENGTH',
-				message_text:
-					'बिल्कुल {{customInfo.limit}} कुंजियाँ होनी चाहिए।'
+				message_text: 'बिल्कुल {{customInfo.limit}} कुंजियाँ होनी चाहिए।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_AND',
@@ -403,8 +444,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_OR',
-				message_text:
-					'निर्दिष्ट फ़ील्ड में से कम से कम एक अवश्य होना चाहिए.'
+				message_text: 'निर्दिष्ट फ़ील्ड में से कम से कम एक अवश्य होना चाहिए.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_XOR',
@@ -412,8 +452,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_OXOR',
-				message_text:
-					'निर्दिष्ट फ़ील्ड में से एक से अधिक नहीं होना चाहिए.'
+				message_text: 'निर्दिष्ट फ़ील्ड में से एक से अधिक नहीं होना चाहिए.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_WITH',
@@ -445,8 +484,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::FUNCTION_ARITY',
-				message_text:
-					'बिल्कुल {{customInfo.n}} तर्कों को स्वीकार करना होगा।'
+				message_text: 'बिल्कुल {{customInfo.n}} तर्कों को स्वीकार करना होगा।'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::LINK_REF',
@@ -460,8 +498,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'USERS::SESSION_MANAGER::OTP_MESSAGE_RESPONSE',
-				message_text:
-					'आपके पंजीकृत मोबाइल नंबर पर ओटीपी भेज दिया गया है।'
+				message_text: 'आपके पंजीकृत मोबाइल नंबर पर ओटीपी भेज दिया गया है।'
 			},
 			{
 				message_id: 'USERS::SESSION_MANAGER::LOGOUT_MESSAGE',
@@ -530,13 +567,11 @@ const insertSystemMessageMasterData =
 			// locale-specific validation errors for new surfaces
 			{
 				message_id: 'USERS::ADDRESS::INVALID_CREATE_REQUEST',
-				message_text:
-					'अमान्य पता निर्माण अनुरोध: एक या अधिक फ़ील्ड अमान्य हैं।'
+				message_text: 'अमान्य पता निर्माण अनुरोध: एक या अधिक फ़ील्ड अमान्य हैं।'
 			},
 			{
 				message_id: 'USERS::ADDRESS::INVALID_UPDATE_REQUEST',
-				message_text:
-					'अमान्य पता अद्यतन अनुरोध: एक या अधिक फ़ील्ड अमान्य हैं।'
+				message_text: 'अमान्य पता अद्यतन अनुरोध: एक या अधिक फ़ील्ड अमान्य हैं।'
 			},
 			{
 				message_id: 'USERS::CONTACT::INVALID_CREATE_REQUEST',
@@ -545,8 +580,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'USERS::CONTACT::INVALID_UPDATE_REQUEST',
-				message_text:
-					'अमान्य संपर्क अद्यतन अनुरोध: एक या अधिक फ़ील्ड अमान्य हैं।'
+				message_text: 'अमान्य संपर्क अद्यतन अनुरोध: एक या अधिक फ़ील्ड अमान्य हैं।'
 			},
 			{
 				message_id: 'USERS::LOCALE::INVALID_CREATE_REQUEST',
@@ -555,8 +589,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'USERS::LOCALE::INVALID_UPDATE_REQUEST',
-				message_text:
-					'अमान्य क्षेत्र अद्यतन अनुरोध: एक या अधिक फ़ील्ड अमान्य हैं।'
+				message_text: 'अमान्य क्षेत्र अद्यतन अनुरोध: एक या अधिक फ़ील्ड अमान्य हैं।'
 			},
 			{
 				message_id: 'USERS::GUARDIAN::INVALID_CREATE_REQUEST',
@@ -587,7 +620,10 @@ const insertSystemMessageMasterData =
 			updated_at: now
 		}));
 
-		await knex('system_message_by_locale').insert(localizedMessages);
+		await knex('system_message_by_locale')
+			.insert(localizedMessages)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

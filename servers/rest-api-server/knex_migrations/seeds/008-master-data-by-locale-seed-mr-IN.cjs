@@ -112,18 +112,42 @@ const insertSystemMessageMasterData =
 	async function insertSystemMessageMasterData(knex) {
 		const localeId = 'mr-IN'; // Default locale for English messages
 
-		// Step 0: If the data is already in there for this locale, skip...
-		const artifactCount = await knex.raw(
-			`SELECT count(message_id) AS masterdata_count FROM system_message_by_locale WHERE locale_id = ?`,
-			[localeId]
-		);
-		if (Number(artifactCount?.rows?.[0]['masterdata_count'])) return;
-
+		// Insert missing messages even when earlier seeds already populated the catalog.
 		const now = knex.fn.now();
 
 		// Define system messages with their message codes
 		const messages = [
 			// Server-level errors
+			{
+				message_id: 'REST::INVALID_BODY',
+				message_text:
+					'आम्हाला तुमची विनंती वाचता आली नाही. कृपया पाठवलेली माहिती तपासा.'
+			},
+			{
+				message_id: 'REST::ROUTE_NOT_FOUND',
+				message_text: 'तुम्ही मागितलेली माहिती आम्हाला सापडली नाही.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_ALLOWED',
+				message_text: 'निवडलेल्या संसाधनावर ही कृती करता येत नाही.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_LOCALE',
+				message_text: 'ही भाषा उपलब्ध नाही. कृपया दुसरी भाषा निवडा.'
+			},
+			{
+				message_id: 'REST::PAYLOAD_TOO_LARGE',
+				message_text:
+					'पाठवलेल्या मजकुराचा आकार खूप मोठा आहे. कृपया कमी माहिती पाठवा.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_MEDIA_TYPE',
+				message_text: 'कृपया तुमची विनंती JSON सारख्या समर्थित स्वरूपात पाठवा.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_IMPLEMENTED',
+				message_text: 'तुम्ही विनंती केलेल्या कृतीला हा सर्व्हर समर्थन देत नाही.'
+			},
 			{
 				message_id: 'UNKNOWN_ERROR',
 				message_text:
@@ -151,6 +175,31 @@ const insertSystemMessageMasterData =
 				message_id: 'INPUT_VALIDATION_ERROR',
 				message_text:
 					'अवैध इनपुट. कृपया दिलेली माहिती तपासा आणि पुन्हा प्रयत्न करा.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::MOBILE_NUMBER',
+				message_text:
+					'मोबाइल क्रमांकाच्या सुरुवातीला + लिहा आणि त्यानंतर देशाच्या कोडसह १२ अंक भरा.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::OTP',
+				message_text: '४ अंकी पडताळणी कोड भरा.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::DATE_OF_BIRTH',
+				message_text: 'तुमची जन्मतारीख YYYY-MM-DD या स्वरूपात भरा.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::FIRST_NAME',
+				message_text: 'तुमचे नाव भरा.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::LAST_NAME',
+				message_text: 'तुमचे आडनाव भरा.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::REMOVE_FIELD',
+				message_text: 'विनंती पाठवण्यापूर्वी हे फील्ड काढून टाका.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_REQUIRED',
@@ -207,18 +256,15 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_MIN',
-				message_text:
-					'किमान {{customInfo.limit}} वर्ण लांब असणे आवश्यक आहे.'
+				message_text: 'किमान {{customInfo.limit}} वर्ण लांब असणे आवश्यक आहे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_MAX',
-				message_text:
-					'कमाल {{customInfo.limit}} वर्ण लांब असणे आवश्यक आहे.'
+				message_text: 'कमाल {{customInfo.limit}} वर्ण लांब असणे आवश्यक आहे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_LENGTH',
-				message_text:
-					'अचूक {{customInfo.limit}} वर्ण लांब असणे आवश्यक आहे.'
+				message_text: 'अचूक {{customInfo.limit}} वर्ण लांब असणे आवश्यक आहे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_ALPHANUM',
@@ -242,8 +288,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_BASE64',
-				message_text:
-					'एक वैध बेस64-एनकोड केलेली स्ट्रिंग असणे आवश्यक आहे.'
+				message_text: 'एक वैध बेस64-एनकोड केलेली स्ट्रिंग असणे आवश्यक आहे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_URI',
@@ -293,8 +338,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_GREATER',
-				message_text:
-					'{{customInfo.limit}} पेक्षा जास्त असणे आवश्यक आहे.'
+				message_text: '{{customInfo.limit}} पेक्षा जास्त असणे आवश्यक आहे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_LESS',
@@ -310,13 +354,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_MULTIPLE',
-				message_text:
-					'{{customInfo.multiple}} चा गुणाकार असणे आवश्यक आहे.'
+				message_text: '{{customInfo.multiple}} चा गुणाकार असणे आवश्यक आहे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_PRECISION',
-				message_text:
-					'{{customInfo.limit}} दशांश स्थानांपेक्षा जास्त नसावे.'
+				message_text: '{{customInfo.limit}} दशांश स्थानांपेक्षा जास्त नसावे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::BOOLEAN_BASE',
@@ -332,13 +374,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::DATE_MIN',
-				message_text:
-					'{{customInfo.limit}} वर किंवा नंतर असणे आवश्यक आहे.'
+				message_text: '{{customInfo.limit}} वर किंवा नंतर असणे आवश्यक आहे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::DATE_MAX',
-				message_text:
-					'{{customInfo.limit}} वर किंवा आधी असणे आवश्यक आहे.'
+				message_text: '{{customInfo.limit}} वर किंवा आधी असणे आवश्यक आहे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::DATE_GREATER',
@@ -428,8 +468,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::BINARY_MIN',
-				message_text:
-					'किमान {{customInfo.limit}} बाइट्स असणे आवश्यक आहे.'
+				message_text: 'किमान {{customInfo.limit}} बाइट्स असणे आवश्यक आहे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::BINARY_MAX',
@@ -438,8 +477,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::BINARY_LENGTH',
-				message_text:
-					'अचूक {{customInfo.limit}} बाइट्स असणे आवश्यक आहे.'
+				message_text: 'अचूक {{customInfo.limit}} बाइट्स असणे आवश्यक आहे.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::FUNCTION_BASE',
@@ -447,8 +485,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::FUNCTION_ARITY',
-				message_text:
-					'अचूक {{customInfo.n}} युक्तिवाद स्वीकारले पाहिजेत.'
+				message_text: 'अचूक {{customInfo.n}} युक्तिवाद स्वीकारले पाहिजेत.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::LINK_REF',
@@ -588,7 +625,10 @@ const insertSystemMessageMasterData =
 			updated_at: now
 		}));
 
-		await knex('system_message_by_locale').insert(localizedMessages);
+		await knex('system_message_by_locale')
+			.insert(localizedMessages)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

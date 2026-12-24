@@ -120,17 +120,42 @@ const insertSystemMessageMasterData =
 	async function insertSystemMessageMasterData(knex) {
 		const localeId = 'gu-IN'; // Default locale for Gujarati (India) messages
 
-		// Step 0: If the data is already in there for this locale, skip...
-		const artifactCount = await knex.raw(
-			`SELECT count(message_id) AS masterdata_count FROM system_message_by_locale WHERE locale_id = ?`,
-			[localeId]
-		);
-		if (Number(artifactCount?.rows?.[0]['masterdata_count'])) return;
-
+		// Insert missing messages even when earlier seeds already populated the catalog.
 		const now = knex.fn.now();
 
 		// Define system messages with their message codes
 		const messages = [
+			{
+				message_id: 'REST::INVALID_BODY',
+				message_text:
+					'અમે તમારી વિનંતી વાંચી શક્યા નથી. કૃપા કરીને મોકલેલી માહિતી તપાસો.'
+			},
+			{
+				message_id: 'REST::ROUTE_NOT_FOUND',
+				message_text: 'તમે માગેલી માહિતી અમને મળી નથી.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_ALLOWED',
+				message_text: 'પસંદ કરેલા સંસાધન પર આ ક્રિયા કરી શકાતી નથી.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_LOCALE',
+				message_text: 'આ ભાષા ઉપલબ્ધ નથી. કૃપા કરીને બીજી ભાષા પસંદ કરો.'
+			},
+			{
+				message_id: 'REST::PAYLOAD_TOO_LARGE',
+				message_text:
+					'મોકલેલી સામગ્રીનું કદ ખૂબ મોટું છે. કૃપા કરીને ઓછી સામગ્રી મોકલો.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_MEDIA_TYPE',
+				message_text:
+					'કૃપા કરીને તમારી વિનંતી JSON જેવા સમર્થિત ફોર્મેટમાં મોકલો.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_IMPLEMENTED',
+				message_text: 'આ સર્વર તમે વિનંતી કરેલી ક્રિયાને સમર્થન આપતું નથી.'
+			},
 			{
 				message_id: 'UNKNOWN_ERROR',
 				message_text:
@@ -146,18 +171,41 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'AUTH_REPOSITORY::OTP_EXPIRED_OR_INVALID',
-				message_text:
-					'OTP અમાન્ય છે અથવા તેની સમયમર્યાદા સમાપ્ત થઈ ગઈ છે.'
+				message_text: 'OTP અમાન્ય છે અથવા તેની સમયમર્યાદા સમાપ્ત થઈ ગઈ છે.'
 			},
 			{
 				message_id: 'I18N_REPOSITORY::TRANSLATION_ERROR',
-				message_text:
-					'અનુવાદ ભૂલ. ભાષા સમર્થિત નથી. થયેલી અસુવિધા માટે ક્ષમા.'
+				message_text: 'અનુવાદ ભૂલ. ભાષા સમર્થિત નથી. થયેલી અસુવિધા માટે ક્ષમા.'
 			},
 			{
 				message_id: 'INPUT_VALIDATION_ERROR',
 				message_text:
 					'અમાન્ય ઇનપુટ. કૃપા કરીને મોકલેલ માહિતી તપાસો અને ફરી પ્રયાસ કરો.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::MOBILE_NUMBER',
+				message_text:
+					'મોબાઇલ નંબરની શરૂઆતમાં + લખો અને પછી દેશના કોડ સહિત ૧૨ અંક લખો.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::OTP',
+				message_text: '૪ અંકનો ચકાસણી કોડ દાખલ કરો.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::DATE_OF_BIRTH',
+				message_text: 'તમારી જન્મતારીખ YYYY-MM-DD ફોર્મેટમાં દાખલ કરો.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::FIRST_NAME',
+				message_text: 'તમારું નામ દાખલ કરો.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::LAST_NAME',
+				message_text: 'તમારી અટક દાખલ કરો.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::REMOVE_FIELD',
+				message_text: 'વિનંતી મોકલતાં પહેલાં આ ફીલ્ડ દૂર કરો.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_REQUIRED',
@@ -201,8 +249,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_ONE',
-				message_text:
-					'માન્ય વિકલ્પોમાંથી ચોક્કસ એક સાથે મેળ બેસવો જોઈએ.'
+				message_text: 'માન્ય વિકલ્પોમાંથી ચોક્કસ એક સાથે મેળ બેસવો જોઈએ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_BASE',
@@ -219,13 +266,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_MAX',
-				message_text:
-					'વધુમાં વધુ {{customInfo.limit}} અક્ષરો લાંબું હોવું જોઈએ.'
+				message_text: 'વધુમાં વધુ {{customInfo.limit}} અક્ષરો લાંબું હોવું જોઈએ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_LENGTH',
-				message_text:
-					'ચોક્કસ {{customInfo.limit}} અક્ષરો લાંબું હોવું જોઈએ.'
+				message_text: 'ચોક્કસ {{customInfo.limit}} અક્ષરો લાંબું હોવું જોઈએ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_ALPHANUM',
@@ -358,13 +403,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_MIN',
-				message_text:
-					'ઓછામાં ઓછા {{customInfo.limit}} આઇટમ્સ હોવા જોઈએ.'
+				message_text: 'ઓછામાં ઓછા {{customInfo.limit}} આઇટમ્સ હોવા જોઈએ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_MAX',
-				message_text:
-					'વધુમાં વધુ {{customInfo.limit}} આઇટમ્સ હોવા જોઈએ.'
+				message_text: 'વધુમાં વધુ {{customInfo.limit}} આઇટમ્સ હોવા જોઈએ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_LENGTH',
@@ -408,8 +451,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_OR',
-				message_text:
-					'નિર્દિષ્ટ ફિલ્ડ્સમાંથી ઓછામાં ઓછું એક હોવું જોઈએ.'
+				message_text: 'નિર્દિષ્ટ ફિલ્ડ્સમાંથી ઓછામાં ઓછું એક હોવું જોઈએ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_XOR',
@@ -417,8 +459,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_OXOR',
-				message_text:
-					'નિર્દિષ્ટ ફિલ્ડ્સમાંથી એક કરતાં વધુ ન હોવું જોઈએ.'
+				message_text: 'નિર્દિષ્ટ ફિલ્ડ્સમાંથી એક કરતાં વધુ ન હોવું જોઈએ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_WITH',
@@ -434,13 +475,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::BINARY_MIN',
-				message_text:
-					'ઓછામાં ઓછા {{customInfo.limit}} બાઇટ્સ હોવા જોઈએ.'
+				message_text: 'ઓછામાં ઓછા {{customInfo.limit}} બાઇટ્સ હોવા જોઈએ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::BINARY_MAX',
-				message_text:
-					'વધુમાં વધુ {{customInfo.limit}} બાઇટ્સ હોવા જોઈએ.'
+				message_text: 'વધુમાં વધુ {{customInfo.limit}} બાઇટ્સ હોવા જોઈએ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::BINARY_LENGTH',
@@ -452,8 +491,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::FUNCTION_ARITY',
-				message_text:
-					'ચોક્કસ {{customInfo.n}} arguments સ્વીકારવા જોઈએ.'
+				message_text: 'ચોક્કસ {{customInfo.n}} arguments સ્વીકારવા જોઈએ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::LINK_REF',
@@ -466,8 +504,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'USERS::SESSION_MANAGER::OTP_MESSAGE_RESPONSE',
-				message_text:
-					'તમારા નોંધાયેલ મોબાઇલ નંબર પર OTP મોકલવામાં આવ્યો છે.'
+				message_text: 'તમારા નોંધાયેલ મોબાઇલ નંબર પર OTP મોકલવામાં આવ્યો છે.'
 			},
 			{
 				message_id: 'USERS::SESSION_MANAGER::LOGOUT_MESSAGE',
@@ -590,7 +627,10 @@ const insertSystemMessageMasterData =
 			updated_at: now
 		}));
 
-		await knex('system_message_by_locale').insert(localizedMessages);
+		await knex('system_message_by_locale')
+			.insert(localizedMessages)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

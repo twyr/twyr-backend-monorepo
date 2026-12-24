@@ -3,14 +3,6 @@
 const insertSystemAdminMessagesByLocale =
 	async function insertSystemAdminMessagesByLocale(knex) {
 		const localeId = 'gu-IN';
-		const firstMessageId = 'SYSTEM_ADMIN::SESSION_MANAGER::OTP_MESSAGE_SMS';
-
-		const existingMessage = await knex.raw(
-			`SELECT message_id FROM system_message_by_locale WHERE locale_id = ? AND message_id = ?`,
-			[localeId, firstMessageId]
-		);
-		if (existingMessage?.rows?.[0]?.['message_id']) return;
-
 		const now = knex.fn.now();
 		const messages = [
 			{
@@ -31,8 +23,7 @@ const insertSystemAdminMessagesByLocale =
 			{
 				message_id:
 					'SYSTEM_ADMIN::SESSION_MANAGER::EXISTING_ACTIVE_SESSION',
-				message_text:
-					'સક્રિય સિસ્ટમ એડમિન સત્ર પહેલેથી જ અસ્તિત્વમાં છે.'
+				message_text: 'સક્રિય સિસ્ટમ એડમિન સત્ર પહેલેથી જ અસ્તિત્વમાં છે.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::SESSION_MANAGER::NO_ACTIVE_SESSION',
@@ -47,8 +38,7 @@ const insertSystemAdminMessagesByLocale =
 			{
 				message_id:
 					'SYSTEM_ADMIN::SESSION_MANAGER::INVALID_OTP_REQUEST',
-				message_text:
-					'અમાન્ય OTP વિનંતી: એક અથવા વધુ ગુણધર્મો અમાન્ય છે.'
+				message_text: 'અમાન્ય OTP વિનંતી: એક અથવા વધુ ગુણધર્મો અમાન્ય છે.'
 			},
 			{
 				message_id:
@@ -59,24 +49,26 @@ const insertSystemAdminMessagesByLocale =
 			{
 				message_id:
 					'SYSTEM_ADMIN::SESSION_MANAGER::INVALID_LOGIN_REQUEST',
+				message_text: 'અમાન્ય લોગિન વિનંતી: એક અથવા વધુ ગુણધર્મો અમાન્ય છે.'
+			},
+			{
+				message_id:
+					'SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
 				message_text:
-					'અમાન્ય લોગિન વિનંતી: એક અથવા વધુ ગુણધર્મો અમાન્ય છે.'
+					'પ્રોફાઇલ બનાવી શકાઈ નથી. કૃપા કરીને થોડી વાર પછી ફરી પ્રયાસ કરો.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
-				message_text:
-					'{{user.mobile_no}} ને આ ક્રિયા કરવા માટે અધિકૃત નથી.'
+				message_text: 'તમને આ ક્રિયા કરવાની પરવાનગી નથી.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_OTP',
-				message_text:
-					'{{body.mobile_no}} માટે પ્રોફાઇલ બનાવી શકાતી નથી. OTP મેળ ખાતો નથી.'
+				message_text: 'તમારો ચકાસણી કોડ તપાસો અને ફરી પ્રયાસ કરો.'
 			},
 			{
 				message_id:
 					'SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS',
-				message_text:
-					'{{body.mobile_no}} માટે પ્રોફાઇલ બનાવી શકાતી નથી. આ મોબાઇલ નંબર માટે પહેલેથી જ એક સિસ્ટમ એડમિન અસ્તિત્વમાં છે.'
+				message_text: 'આ મોબાઇલ નંબર માટે પ્રોફાઇલ પહેલેથી જ છે.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_CREATE_REQUEST',
@@ -118,15 +110,18 @@ const insertSystemAdminMessagesByLocale =
 			}
 		];
 
-		await knex('system_message_by_locale').insert(
-			messages.map((message) => ({
-				message_id: message.message_id,
-				locale_id: localeId,
-				message_text: message.message_text,
-				created_at: now,
-				updated_at: now
-			}))
-		);
+		await knex('system_message_by_locale')
+			.insert(
+				messages.map((message) => ({
+					message_id: message.message_id,
+					locale_id: localeId,
+					message_text: message.message_text,
+					created_at: now,
+					updated_at: now
+				}))
+			)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

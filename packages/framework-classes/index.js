@@ -28,6 +28,7 @@ export { EVASBaseClass } from './lib/evas-base-class.js';
  *
  * @ignore
  */
+export { AppError, AppErrorCategory } from './lib/base_classes/app-error.js';
 export { EVASBaseArtifact } from './lib/base_classes/evas-base-artifact.js';
 
 export { EVASBaseDomain } from './lib/base_classes/evas-base-domain.js';

@@ -8,8 +8,129 @@
  */
 import { dirname, join, normalize, relative } from 'node:path';
 
-import { createErrorForPropagation } from '@twyr/error-serializer';
-import { EVASBaseSurface } from '@twyr/framework-classes';
+import Joi from 'joi';
+import {
+	AppError,
+	AppErrorCategory,
+	EVASBaseSurface
+} from '@twyr/framework-classes';
+
+// Limit Joi rule lookups to identifiers present in the locale catalogs.
+const validationRules = new Set([
+	'ANY_REQUIRED',
+	'ANY_INVALID',
+	'ANY_ONLY',
+	'ANY_ALLOW_ONLY',
+	'ANY_UNKNOWN',
+	'ANY_CUSTOM',
+	'ALTERNATIVES_MATCH',
+	'ALTERNATIVES_TYPES',
+	'ALTERNATIVES_ANY',
+	'ALTERNATIVES_ALL',
+	'ALTERNATIVES_ONE',
+	'STRING_BASE',
+	'STRING_EMPTY',
+	'STRING_MIN',
+	'STRING_MAX',
+	'STRING_LENGTH',
+	'STRING_ALPHANUM',
+	'STRING_EMAIL',
+	'STRING_PATTERN_BASE',
+	'STRING_GUID',
+	'STRING_HEX',
+	'STRING_BASE64',
+	'STRING_URI',
+	'STRING_HOSTNAME',
+	'STRING_DOMAIN',
+	'STRING_IP',
+	'STRING_LOWERCASE',
+	'STRING_UPPERCASE',
+	'STRING_TRIM',
+	'NUMBER_BASE',
+	'NUMBER_INTEGER',
+	'NUMBER_MIN',
+	'NUMBER_MAX',
+	'NUMBER_GREATER',
+	'NUMBER_LESS',
+	'NUMBER_POSITIVE',
+	'NUMBER_NEGATIVE',
+	'NUMBER_MULTIPLE',
+	'NUMBER_PRECISION',
+	'BOOLEAN_BASE',
+	'DATE_BASE',
+	'DATE_ISO',
+	'DATE_MIN',
+	'DATE_MAX',
+	'DATE_GREATER',
+	'DATE_LESS',
+	'ARRAY_BASE',
+	'ARRAY_MIN',
+	'ARRAY_MAX',
+	'ARRAY_LENGTH',
+	'ARRAY_UNIQUE',
+	'ARRAY_INCLUDES',
+	'ARRAY_HAS',
+	'OBJECT_BASE',
+	'OBJECT_UNKNOWN',
+	'OBJECT_MIN',
+	'OBJECT_MAX',
+	'OBJECT_LENGTH',
+	'OBJECT_AND',
+	'OBJECT_OR',
+	'OBJECT_XOR',
+	'OBJECT_OXOR',
+	'OBJECT_WITH',
+	'OBJECT_WITHOUT',
+	'BINARY_BASE',
+	'BINARY_MIN',
+	'BINARY_MAX',
+	'BINARY_LENGTH',
+	'FUNCTION_BASE',
+	'FUNCTION_ARITY',
+	'LINK_REF'
+]);
+const fieldCorrections = new Map([
+	['username', 'MOBILE_NUMBER'],
+	['mobile_no', 'MOBILE_NUMBER'],
+	['password', 'OTP'],
+	['otp', 'OTP'],
+	['date_of_birth', 'DATE_OF_BIRTH'],
+	['first_name', 'FIRST_NAME'],
+	['last_name', 'LAST_NAME']
+]);
+const inputRules = new Set([
+	'any.required',
+	'string.base',
+	'string.empty',
+	'string.pattern.base',
+	'string.length'
+]);
+
+function validationCode(detail) {
+	const prefix = 'EVASERVER::VALIDATION_ERROR::';
+	const rule = detail.type.replaceAll('.', '_').toUpperCase();
+	const custom = detail.message?.startsWith(prefix)
+		? detail.message.slice(prefix.length)
+		: undefined;
+	if (custom && custom !== rule && /^[A-Z0-9_]+$/u.test(custom))
+		return detail.message;
+	if (detail.type === 'any.unknown' || detail.type === 'object.unknown')
+		return prefix + 'REMOVE_FIELD';
+	const correction = fieldCorrections.get(detail.path.at(-1));
+	if (correction && inputRules.has(detail.type)) return prefix + correction;
+	return prefix + (validationRules.has(rule) ? rule : 'ANY_INVALID');
+}
+
+function validationPath(path) {
+	let field = '';
+	for (const segment of path) {
+		if (typeof segment === 'number') field += `[${segment}]`;
+		else if (/^[a-zA-Z_][a-zA-Z0-9_-]*$/u.test(segment))
+			field += field ? '.' + segment : segment;
+		else return field || 'body';
+	}
+	return field || 'body';
+}
 
 /**
  * @category REST API Server/Base Classes
@@ -292,9 +413,10 @@ export class BaseSurface extends EVASBaseSurface {
 	 * @name _convertValidationErrorToHandlerError
 	 *
 	 * @param {object} [joiError] - Joi validation error containing field-level details.
-	 * @param {string} [errorCode] - Code assigned to the aggregate handler error.
+	 * @param {string} [errorCode] - Application code for the validation summary.
 	 *
-	 * @returns {Error|undefined} The aggregate handler error, or undefined when no Joi error is supplied.
+	 * @returns {Error|undefined} A validation AppError, or undefined when no error is supplied.
+	 * @throws {Error} Propagates unexpected failures unchanged.
 	 *
 	 * @description
 	 * Used by artifact implementations for converting a
@@ -303,21 +425,33 @@ export class BaseSurface extends EVASBaseSurface {
 	 * logic - to send a comprehensible error response to the client
 	 */
 	_convertValidationErrorToHandlerError(joiError, errorCode) {
-		let returnError = undefined;
-		if (!joiError) return returnError;
+		if (joiError == null) return undefined;
+		if (!Joi.isError(joiError) || !Array.isArray(joiError.details))
+			throw joiError;
 
-		// Step 1: Convert each Joi detail into an error with its validation context.
-		const errors = joiError.details.map((d) => {
-			const e = new Error(d.message);
-			e.code = d.message;
-			e.customInfo = d.context;
+		// Keep submitted values, original documents and raw Joi messages out of diagnostics.
+		const details = [];
+		const seen = new Set();
+		for (const detail of joiError.details) {
+			const field = validationPath(detail.path);
+			const code = validationCode(detail);
+			const identity = field + ':' + code;
+			if (seen.has(identity)) continue;
+			seen.add(identity);
 
-			return e;
+			const { limit, multiple, n } = detail.context ?? {};
+			const parameters = {};
+			if (Number.isFinite(limit)) parameters.limit = limit;
+			else if (limit instanceof Date && Number.isFinite(limit.getTime()))
+				parameters.limit = limit.toISOString().slice(0, 10);
+			if (Number.isFinite(multiple)) parameters.multiple = multiple;
+			if (Number.isFinite(n)) parameters.n = n;
+			details.push({ field, code, parameters });
+		}
+		return new AppError(errorCode ?? 'EVASERVER::INPUT_VALIDATION_ERROR', {
+			category: AppErrorCategory.VALIDATION,
+			details
 		});
-
-		// Step 2: Combine the detail errors under the supplied handler error code.
-		returnError = createErrorForPropagation(errorCode, errors);
-		return returnError;
 	}
 	// #endregion
 

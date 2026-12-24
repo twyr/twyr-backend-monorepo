@@ -3,14 +3,6 @@
 const insertSystemAdminMessagesByLocale =
 	async function insertSystemAdminMessagesByLocale(knex) {
 		const localeId = 'ta-IN';
-		const firstMessageId = 'SYSTEM_ADMIN::SESSION_MANAGER::OTP_MESSAGE_SMS';
-
-		const existingMessage = await knex.raw(
-			`SELECT message_id FROM system_message_by_locale WHERE locale_id = ? AND message_id = ?`,
-			[localeId, firstMessageId]
-		);
-		if (existingMessage?.rows?.[0]?.['message_id']) return;
-
 		const now = knex.fn.now();
 		const messages = [
 			{
@@ -26,14 +18,12 @@ const insertSystemAdminMessagesByLocale =
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::SESSION_MANAGER::LOGOUT_MESSAGE',
-				message_text:
-					'சிஸ்டம் அட்மின் வெளியேற்றப்பட்டார்: {{userName}}.'
+				message_text: 'சிஸ்டம் அட்மின் வெளியேற்றப்பட்டார்: {{userName}}.'
 			},
 			{
 				message_id:
 					'SYSTEM_ADMIN::SESSION_MANAGER::EXISTING_ACTIVE_SESSION',
-				message_text:
-					'செயலில் இருக்கும் சிஸ்டம் அட்மின் அமர்வு ஏற்கனவே உள்ளது.'
+				message_text: 'செயலில் இருக்கும் சிஸ்டம் அட்மின் அமர்வு ஏற்கனவே உள்ளது.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::SESSION_MANAGER::NO_ACTIVE_SESSION',
@@ -64,20 +54,24 @@ const insertSystemAdminMessagesByLocale =
 					'தவறான உள்நுழைவு கோரிக்கை: ஒன்று அல்லது அதற்கு மேற்பட்ட பண்புகள் தவறானவை.'
 			},
 			{
-				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_id:
+					'SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
 				message_text:
-					'{{user.mobile_no}} அவர்களுக்கு இந்த செயலை செய்ய அனுமதி இல்லை.'
+					'சுயவிவரத்தை உருவாக்க முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயலவும்.'
+			},
+			{
+				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_text: 'இந்தச் செயலைச் செய்ய உங்களுக்கு அனுமதி இல்லை.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_OTP',
 				message_text:
-					'{{body.mobile_no}} க்கான சுயவிவரத்தை உருவாக்க முடியாது. OTP பொருந்தவில்லை.'
+					'உங்கள் சரிபார்ப்புக் குறியீட்டைச் சரிபார்த்து மீண்டும் முயலவும்.'
 			},
 			{
 				message_id:
 					'SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS',
-				message_text:
-					'{{body.mobile_no}} க்கான சுயவிவரத்தை உருவாக்க முடியாது. இந்த மொபைல் எண்ணிற்கு ஏற்கனவே ஒரு சிஸ்டம் அட்மின் உள்ளார்.'
+				message_text: 'இந்தக் கைபேசி எண்ணுக்கு ஏற்கெனவே ஒரு சுயவிவரம் உள்ளது.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_CREATE_REQUEST',
@@ -119,15 +113,18 @@ const insertSystemAdminMessagesByLocale =
 			}
 		];
 
-		await knex('system_message_by_locale').insert(
-			messages.map((message) => ({
-				message_id: message.message_id,
-				locale_id: localeId,
-				message_text: message.message_text,
-				created_at: now,
-				updated_at: now
-			}))
-		);
+		await knex('system_message_by_locale')
+			.insert(
+				messages.map((message) => ({
+					message_id: message.message_id,
+					locale_id: localeId,
+					message_text: message.message_text,
+					created_at: now,
+					updated_at: now
+				}))
+			)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

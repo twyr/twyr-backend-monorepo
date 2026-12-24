@@ -6,6 +6,7 @@
  *
  * @ignore
  */
+import { AppError, AppErrorCategory } from '@twyr/framework-classes';
 import { BaseMiddleware } from 'baseclass:middleware';
 
 export { BaseMiddleware };
@@ -188,14 +189,10 @@ export class UserBaseMiddleware extends BaseMiddleware {
 		});
 
 		if (!entityBelongsToUser) {
-			const userError = new Error(
-				'EVASERVER::USERS::PROFILE::INSUFFICIENT_PERMISSIONS'
+			throw new AppError(
+				'EVASERVER::USERS::PROFILE::INSUFFICIENT_PERMISSIONS',
+				{ category: AppErrorCategory.FORBIDDEN }
 			);
-			userError.status = 403;
-			userError.code =
-				'EVASERVER::USERS::PROFILE::INSUFFICIENT_PERMISSIONS';
-
-			throw userError;
 		}
 
 		// Step 4: Persist the changes and load the requested relationships.
@@ -248,14 +245,10 @@ export class UserBaseMiddleware extends BaseMiddleware {
 		});
 
 		if (!entityBelongsToUser) {
-			const userError = new Error(
-				'EVASERVER::USERS::PROFILE::INSUFFICIENT_PERMISSIONS'
+			throw new AppError(
+				'EVASERVER::USERS::PROFILE::INSUFFICIENT_PERMISSIONS',
+				{ category: AppErrorCategory.FORBIDDEN }
 			);
-			userError.status = 403;
-			userError.code =
-				'EVASERVER::USERS::PROFILE::INSUFFICIENT_PERMISSIONS';
-
-			throw userError;
 		}
 
 		// Step 3: Delete the entity using both its identifier and its owner.

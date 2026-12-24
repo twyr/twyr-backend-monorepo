@@ -6,10 +6,8 @@
  *
  * @ignore
  */
+import { AppError, AppErrorCategory } from '@twyr/framework-classes';
 import { BaseSurface } from 'baseclass:surface';
-
-const HTTP_ERROR_UNAUTHORIZED = 401;
-const HTTP_ERROR_FORBIDDEN = 403;
 
 /**
  * @category REST API Server/Domains/System Admin
@@ -89,14 +87,10 @@ export class SystemAdminBaseSurface extends BaseSurface {
 			async function permissionCheckerMiddleware(ctxt, next) {
 				// Step 1: Reject requests without an authenticated session.
 				if (!ctxt.state.user) {
-					const userError = new Error(
-						'EVASERVER::SYSTEM_ADMIN::SESSION_MANAGER::NO_ACTIVE_SESSION'
+					throw new AppError(
+						'EVASERVER::SYSTEM_ADMIN::SESSION_MANAGER::NO_ACTIVE_SESSION',
+						{ category: AppErrorCategory.UNAUTHENTICATED }
 					);
-					userError.status = HTTP_ERROR_UNAUTHORIZED;
-					userError.code =
-						'EVASERVER::SYSTEM_ADMIN::SESSION_MANAGER::NO_ACTIVE_SESSION';
-
-					throw userError;
 				}
 
 				// Step 2: Continue only when the required permission matches the user role.
@@ -109,14 +103,10 @@ export class SystemAdminBaseSurface extends BaseSurface {
 				}
 
 				// Step 3: Reject requests that do not satisfy the permission check.
-				const permissionError = new Error(
-					'EVASERVER::SYSTEM_ADMIN::SESSION_MANAGER::AUTHORIZATION_FAILURE'
+				throw new AppError(
+					'EVASERVER::SYSTEM_ADMIN::SESSION_MANAGER::AUTHORIZATION_FAILURE',
+					{ category: AppErrorCategory.FORBIDDEN }
 				);
-				permissionError.status = HTTP_ERROR_FORBIDDEN;
-				permissionError.code =
-					'EVASERVER::SYSTEM_ADMIN::SESSION_MANAGER::AUTHORIZATION_FAILURE';
-
-				throw permissionError;
 			};
 
 		return permissionCheckerMiddleware.bind(this);

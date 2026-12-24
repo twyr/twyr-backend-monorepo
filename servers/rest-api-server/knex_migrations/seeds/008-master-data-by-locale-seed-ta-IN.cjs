@@ -112,18 +112,44 @@ const insertSystemMessageMasterData =
 	async function insertSystemMessageMasterData(knex) {
 		const localeId = 'ta-IN'; // Default locale for English messages
 
-		// Step 0: If the data is already in there for this locale, skip...
-		const artifactCount = await knex.raw(
-			`SELECT count(message_id) AS masterdata_count FROM system_message_by_locale WHERE locale_id = ?`,
-			[localeId]
-		);
-		if (Number(artifactCount?.rows?.[0]['masterdata_count'])) return;
-
+		// Insert missing messages even when earlier seeds already populated the catalog.
 		const now = knex.fn.now();
 
 		// Define system messages with their message codes
 		const messages = [
 			// Server-level errors
+			{
+				message_id: 'REST::INVALID_BODY',
+				message_text:
+					'உங்கள் கோரிக்கையைப் படிக்க முடியவில்லை. நீங்கள் அனுப்பிய தகவலைச் சரிபார்க்கவும்.'
+			},
+			{
+				message_id: 'REST::ROUTE_NOT_FOUND',
+				message_text: 'நீங்கள் கேட்ட தகவலைக் கண்டறிய முடியவில்லை.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_ALLOWED',
+				message_text: 'தேர்ந்தெடுத்த வளத்தில் இந்தச் செயலைச் செய்ய முடியாது.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_LOCALE',
+				message_text:
+					'இந்த மொழி கிடைக்கவில்லை. வேறொரு மொழியைத் தேர்ந்தெடுக்கவும்.'
+			},
+			{
+				message_id: 'REST::PAYLOAD_TOO_LARGE',
+				message_text:
+					'நீங்கள் அனுப்பிய உள்ளடக்கத்தின் அளவு மிக அதிகமாக உள்ளது. அளவைக் குறைத்து மீண்டும் அனுப்பவும்.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_MEDIA_TYPE',
+				message_text:
+					'உங்கள் கோரிக்கையை JSON போன்ற ஆதரிக்கப்படும் வடிவத்தில் அனுப்பவும்.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_IMPLEMENTED',
+				message_text: 'நீங்கள் கோரிய செயலை இந்தச் சேவையகம் ஆதரிக்கவில்லை.'
+			},
 			{
 				message_id: 'UNKNOWN_ERROR',
 				message_text:
@@ -153,6 +179,31 @@ const insertSystemMessageMasterData =
 					'தவறான உள்ளீடு. சமர்ப்பித்த தரவைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.'
 			},
 			{
+				message_id: 'VALIDATION_ERROR::MOBILE_NUMBER',
+				message_text:
+					'கைபேசி எண்ணின் தொடக்கத்தில் + குறியை உள்ளிட்டு, பிறகு நாட்டுக் குறியீடு உட்பட 12 இலக்கங்களை உள்ளிடவும்.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::OTP',
+				message_text: '4 இலக்கச் சரிபார்ப்புக் குறியீட்டை உள்ளிடவும்.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::DATE_OF_BIRTH',
+				message_text: 'உங்கள் பிறந்த தேதியை YYYY-MM-DD வடிவத்தில் உள்ளிடவும்.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::FIRST_NAME',
+				message_text: 'உங்கள் முதல் பெயரை உள்ளிடவும்.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::LAST_NAME',
+				message_text: 'உங்கள் கடைசிப் பெயரை உள்ளிடவும்.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::REMOVE_FIELD',
+				message_text: 'கோரிக்கையை அனுப்பும் முன் இந்தப் புலத்தை நீக்கவும்.'
+			},
+			{
 				message_id: 'VALIDATION_ERROR::ANY_REQUIRED',
 				message_text: 'தேவை.'
 			},
@@ -162,13 +213,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_ONLY',
-				message_text:
-					'அனுமதிக்கப்பட்ட மதிப்புகளில் ஒன்றாக இருக்க வேண்டும்.'
+				message_text: 'அனுமதிக்கப்பட்ட மதிப்புகளில் ஒன்றாக இருக்க வேண்டும்.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_ALLOW_ONLY',
-				message_text:
-					'அனுமதிக்கப்பட்ட மதிப்புகளில் ஒன்றாக இருக்க வேண்டும்.'
+				message_text: 'அனுமதிக்கப்பட்ட மதிப்புகளில் ஒன்றாக இருக்க வேண்டும்.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_UNKNOWN',
@@ -180,8 +229,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_MATCH',
-				message_text:
-					'அனுமதிக்கப்பட்ட வகைகளில் எதனுடனும் பொருந்தவில்லை.'
+				message_text: 'அனுமதிக்கப்பட்ட வகைகளில் எதனுடனும் பொருந்தவில்லை.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_TYPES',
@@ -225,8 +273,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_ALPHANUM',
-				message_text:
-					'எழுத்துக்கள் மற்றும் எண்கள் மட்டுமே இருக்க வேண்டும்.'
+				message_text: 'எழுத்துக்கள் மற்றும் எண்கள் மட்டுமே இருக்க வேண்டும்.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_EMAIL',
@@ -242,8 +289,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_HEX',
-				message_text:
-					'செல்லுபடியாகும் ஹெக்ஸாடெசிமல் சரமாக இருக்க வேண்டும்.'
+				message_text: 'செல்லுபடியாகும் ஹெக்ஸாடெசிமல் சரமாக இருக்க வேண்டும்.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_BASE64',
@@ -276,8 +322,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_TRIM',
-				message_text:
-					'முன்னணி அல்லது பின்தங்கிய இடங்கள் இருக்கக்கூடாது.'
+				message_text: 'முன்னணி அல்லது பின்தங்கிய இடங்கள் இருக்கக்கூடாது.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_BASE',
@@ -299,13 +344,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_GREATER',
-				message_text:
-					'{{customInfo.limit}} ஐ விட அதிகமாக இருக்க வேண்டும்.'
+				message_text: '{{customInfo.limit}} ஐ விட அதிகமாக இருக்க வேண்டும்.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_LESS',
-				message_text:
-					'{{customInfo.limit}} ஐ விட குறைவாக இருக்க வேண்டும்.'
+				message_text: '{{customInfo.limit}} ஐ விட குறைவாக இருக்க வேண்டும்.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_POSITIVE',
@@ -349,8 +392,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::DATE_GREATER',
-				message_text:
-					'{{customInfo.limit}}க்குப் பிறகு இருக்க வேண்டும்.'
+				message_text: '{{customInfo.limit}}க்குப் பிறகு இருக்க வேண்டும்.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::DATE_LESS',
@@ -385,8 +427,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_HAS',
-				message_text:
-					'குறைந்தபட்சம் ஒரு தேவையான பொருளைக் கொண்டிருக்க வேண்டும்.'
+				message_text: 'குறைந்தபட்சம் ஒரு தேவையான பொருளைக் கொண்டிருக்க வேண்டும்.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_BASE',
@@ -605,7 +646,10 @@ const insertSystemMessageMasterData =
 			updated_at: now
 		}));
 
-		await knex('system_message_by_locale').insert(localizedMessages);
+		await knex('system_message_by_locale')
+			.insert(localizedMessages)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

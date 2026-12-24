@@ -10,11 +10,14 @@ import Joi from 'joi';
 
 import { Mutex } from 'async-mutex';
 
-import { EVASBaseFactory } from '@twyr/framework-classes';
+import {
+	AppError,
+	AppErrorCategory,
+	EVASBaseFactory
+} from '@twyr/framework-classes';
 
 import { UserBaseSurface } from 'baseclass:surface';
 
-const HTTP_ERROR_FORBIDDEN = 403;
 const HTTP_ERROR_UNPROCESSABLE_CONTENT = 422;
 
 /**
@@ -482,14 +485,10 @@ export class Main extends UserBaseSurface {
 	async #login(ctxt) {
 		// Step 1: Reject login when the request already has an active session.
 		if (ctxt.isAuthenticated()) {
-			const userError = new Error(
-				'EVASERVER::USERS::SESSION_MANAGER::EXISTING_ACTIVE_SESSION'
+			throw new AppError(
+				'EVASERVER::USERS::SESSION_MANAGER::EXISTING_ACTIVE_SESSION',
+				{ category: AppErrorCategory.FORBIDDEN }
 			);
-			userError.status = HTTP_ERROR_FORBIDDEN;
-			userError.code =
-				'EVASERVER::USERS::SESSION_MANAGER::EXISTING_ACTIVE_SESSION';
-
-			throw userError;
 		}
 
 		// Step 2: Validate the submitted login credentials.

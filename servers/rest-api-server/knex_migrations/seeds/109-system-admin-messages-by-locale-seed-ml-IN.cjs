@@ -3,14 +3,6 @@
 const insertSystemAdminMessagesByLocale =
 	async function insertSystemAdminMessagesByLocale(knex) {
 		const localeId = 'ml-IN';
-		const firstMessageId = 'SYSTEM_ADMIN::SESSION_MANAGER::OTP_MESSAGE_SMS';
-
-		const existingMessage = await knex.raw(
-			`SELECT message_id FROM system_message_by_locale WHERE locale_id = ? AND message_id = ?`,
-			[localeId, firstMessageId]
-		);
-		if (existingMessage?.rows?.[0]?.['message_id']) return;
-
 		const now = knex.fn.now();
 		const messages = [
 			{
@@ -62,20 +54,23 @@ const insertSystemAdminMessagesByLocale =
 					'അസാധുവായ ലോഗിൻ അഭ്യർത്ഥന: ഒരു അല്ലെങ്കിൽ കൂടുതൽ ഗുണങ്ങൾ അസാധുവാണ്.'
 			},
 			{
-				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_id:
+					'SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
 				message_text:
-					'{{user.mobile_no}} ന് ഈ പ്രവർത്തനം നടത്താൻ അനുമതിയില്ല.'
+					'പ്രൊഫൈൽ സൃഷ്ടിക്കാനായില്ല. ദയവായി പിന്നീട് വീണ്ടും ശ്രമിക്കുക.'
+			},
+			{
+				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_text: 'ഈ പ്രവർത്തനം നടത്താൻ നിങ്ങൾക്ക് അനുമതിയില്ല.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_OTP',
-				message_text:
-					'{{body.mobile_no}}യ്ക്കായി പ്രൊഫൈൽ സൃഷ്ടിക്കാനാകില്ല. OTP പൊരുത്തപ്പെടുന്നില്ല.'
+				message_text: 'നിങ്ങളുടെ സ്ഥിരീകരണ കോഡ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.'
 			},
 			{
 				message_id:
 					'SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS',
-				message_text:
-					'{{body.mobile_no}}യ്ക്കായി പ്രൊഫൈൽ സൃഷ്ടിക്കാനാകില്ല. ഈ മൊബൈൽ നമ്പറിന് ഇതിനകം ഒരു സിസ്റ്റം അഡ്മിൻ നിലവിലുണ്ട്.'
+				message_text: 'ഈ മൊബൈൽ നമ്പറിന് ഇതിനകം ഒരു പ്രൊഫൈൽ ഉണ്ട്.'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_CREATE_REQUEST',
@@ -117,15 +112,18 @@ const insertSystemAdminMessagesByLocale =
 			}
 		];
 
-		await knex('system_message_by_locale').insert(
-			messages.map((message) => ({
-				message_id: message.message_id,
-				locale_id: localeId,
-				message_text: message.message_text,
-				created_at: now,
-				updated_at: now
-			}))
-		);
+		await knex('system_message_by_locale')
+			.insert(
+				messages.map((message) => ({
+					message_id: message.message_id,
+					locale_id: localeId,
+					message_text: message.message_text,
+					created_at: now,
+					updated_at: now
+				}))
+			)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

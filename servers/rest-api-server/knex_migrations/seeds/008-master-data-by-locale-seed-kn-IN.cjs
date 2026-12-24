@@ -112,18 +112,43 @@ const insertSystemMessageMasterData =
 	async function insertSystemMessageMasterData(knex) {
 		const localeId = 'kn-IN'; // Default locale for English messages
 
-		// Step 0: If the data is already in there for this locale, skip...
-		const artifactCount = await knex.raw(
-			`SELECT count(message_id) AS masterdata_count FROM system_message_by_locale WHERE locale_id = ?`,
-			[localeId]
-		);
-		if (Number(artifactCount?.rows?.[0]['masterdata_count'])) return;
-
+		// Insert missing messages even when earlier seeds already populated the catalog.
 		const now = knex.fn.now();
 
 		// Define system messages with their message codes
 		const messages = [
 			// Server-level errors
+			{
+				message_id: 'REST::INVALID_BODY',
+				message_text:
+					'ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು ಓದಲು ನಮಗೆ ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನೀವು ಕಳುಹಿಸಿದ ಮಾಹಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.'
+			},
+			{
+				message_id: 'REST::ROUTE_NOT_FOUND',
+				message_text: 'ನೀವು ಕೇಳಿದ ಮಾಹಿತಿ ನಮಗೆ ಸಿಗಲಿಲ್ಲ.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_ALLOWED',
+				message_text: 'ಆಯ್ಕೆ ಮಾಡಿದ ಸಂಪನ್ಮೂಲದ ಮೇಲೆ ಈ ಕ್ರಿಯೆಯನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_LOCALE',
+				message_text: 'ಈ ಭಾಷೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೇರೆ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
+			},
+			{
+				message_id: 'REST::PAYLOAD_TOO_LARGE',
+				message_text:
+					'ನೀವು ಕಳುಹಿಸಿದ ವಿಷಯದ ಗಾತ್ರ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ. ದಯವಿಟ್ಟು ಕಡಿಮೆ ವಿಷಯವನ್ನು ಕಳುಹಿಸಿ.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_MEDIA_TYPE',
+				message_text:
+					'ದಯವಿಟ್ಟು ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು JSON ನಂತಹ ಬೆಂಬಲಿತ ಸ್ವರೂಪದಲ್ಲಿ ಕಳುಹಿಸಿ.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_IMPLEMENTED',
+				message_text: 'ನೀವು ವಿನಂತಿಸಿದ ಕ್ರಿಯೆಯನ್ನು ಈ ಸರ್ವರ್ ಬೆಂಬಲಿಸುವುದಿಲ್ಲ.'
+			},
 			{
 				message_id: 'UNKNOWN_ERROR',
 				message_text:
@@ -143,14 +168,38 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'I18N_REPOSITORY::TRANSLATION_ERROR',
-				message_text:
-					'ಅನುವಾದ ದೋಷ. ಈ ಭಾಷೆಗೆ ಬೆಂಬಲವಿಲ್ಲ. ಉಂಟಾದ ಅಸೌಕರ್ಯಕ್ಕೆ ಕ್ಷಮೆ.'
+				message_text: 'ಅನುವಾದ ದೋಷ. ಈ ಭಾಷೆಗೆ ಬೆಂಬಲವಿಲ್ಲ. ಉಂಟಾದ ಅಸೌಕರ್ಯಕ್ಕೆ ಕ್ಷಮೆ.'
 			},
 			// Server-level validation error messages
 			{
 				message_id: 'INPUT_VALIDATION_ERROR',
 				message_text:
 					'ಅಮಾನ್ಯ ಇನ್‌ಪುಟ್. ದಯವಿಟ್ಟು ಸಲ್ಲಿಸಿದ ಮಾಹಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::MOBILE_NUMBER',
+				message_text:
+					'ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯ ಆರಂಭದಲ್ಲಿ + ನಮೂದಿಸಿ, ನಂತರ ದೇಶದ ಕೋಡ್ ಸೇರಿದಂತೆ 12 ಅಂಕಿಗಳನ್ನು ನಮೂದಿಸಿ.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::OTP',
+				message_text: '4 ಅಂಕಿಗಳ ಪರಿಶೀಲನಾ ಕೋಡ್ ನಮೂದಿಸಿ.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::DATE_OF_BIRTH',
+				message_text: 'ನಿಮ್ಮ ಜನ್ಮದಿನಾಂಕವನ್ನು YYYY-MM-DD ಸ್ವರೂಪದಲ್ಲಿ ನಮೂದಿಸಿ.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::FIRST_NAME',
+				message_text: 'ನಿಮ್ಮ ಮೊದಲ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::LAST_NAME',
+				message_text: 'ನಿಮ್ಮ ಕೊನೆಯ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::REMOVE_FIELD',
+				message_text: 'ವಿನಂತಿಯನ್ನು ಕಳುಹಿಸುವ ಮೊದಲು ಈ ಕ್ಷೇತ್ರವನ್ನು ತೆಗೆದುಹಾಕಿ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_REQUIRED',
@@ -178,8 +227,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_MATCH',
-				message_text:
-					'ಅನುಮತಿಸಲಾದ ಯಾವುದೇ ಪ್ರಕಾರಗಳಿಗೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ.'
+				message_text: 'ಅನುಮತಿಸಲಾದ ಯಾವುದೇ ಪ್ರಕಾರಗಳಿಗೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_TYPES',
@@ -195,8 +243,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_ONE',
-				message_text:
-					'ಅನುಮತಿಸಲಾದ ಪರ್ಯಾಯಗಳಲ್ಲಿ ಒಂದಕ್ಕೆ ನಿಖರವಾಗಿ ಹೊಂದಿಕೆಯಾಗಬೇಕು.'
+				message_text: 'ಅನುಮತಿಸಲಾದ ಪರ್ಯಾಯಗಳಲ್ಲಿ ಒಂದಕ್ಕೆ ನಿಖರವಾಗಿ ಹೊಂದಿಕೆಯಾಗಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_BASE',
@@ -212,13 +259,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_MAX',
-				message_text:
-					'ಹೆಚ್ಚೆಂದರೆ {{customInfo.limit}} ಅಕ್ಷರಗಳಷ್ಟು ಉದ್ದವಿರಬೇಕು.'
+				message_text: 'ಹೆಚ್ಚೆಂದರೆ {{customInfo.limit}} ಅಕ್ಷರಗಳಷ್ಟು ಉದ್ದವಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_LENGTH',
-				message_text:
-					'ನಿಖರವಾಗಿ {{customInfo.limit}} ಅಕ್ಷರಗಳಷ್ಟು ಉದ್ದವಿರಬೇಕು.'
+				message_text: 'ನಿಖರವಾಗಿ {{customInfo.limit}} ಅಕ್ಷರಗಳಷ್ಟು ಉದ್ದವಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_ALPHANUM',
@@ -242,8 +287,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_BASE64',
-				message_text:
-					'ಮಾನ್ಯವಾದ ಬೇಸ್64-ಎನ್‌ಕೋಡ್ ಮಾಡಿದ ಸ್ಟ್ರಿಂಗ್ ಆಗಿರಬೇಕು.'
+				message_text: 'ಮಾನ್ಯವಾದ ಬೇಸ್64-ಎನ್‌ಕೋಡ್ ಮಾಡಿದ ಸ್ಟ್ರಿಂಗ್ ಆಗಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_URI',
@@ -283,13 +327,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_MIN',
-				message_text:
-					'{{customInfo.limit}} ಗಿಂತ ಹೆಚ್ಚು ಅಥವಾ ಸಮನಾಗಿರಬೇಕು.'
+				message_text: '{{customInfo.limit}} ಗಿಂತ ಹೆಚ್ಚು ಅಥವಾ ಸಮನಾಗಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_MAX',
-				message_text:
-					'{{customInfo.limit}} ಗಿಂತ ಕಡಿಮೆ ಅಥವಾ ಸಮನಾಗಿರಬೇಕು.'
+				message_text: '{{customInfo.limit}} ಗಿಂತ ಕಡಿಮೆ ಅಥವಾ ಸಮನಾಗಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_GREATER',
@@ -350,18 +392,15 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_MIN',
-				message_text:
-					'ಕನಿಷ್ಠ {{customInfo.limit}} ಐಟಂಗಳನ್ನು ಹೊಂದಿರಬೇಕು.'
+				message_text: 'ಕನಿಷ್ಠ {{customInfo.limit}} ಐಟಂಗಳನ್ನು ಹೊಂದಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_MAX',
-				message_text:
-					'ಹೆಚ್ಚೆಂದರೆ {{customInfo.limit}} ಐಟಂಗಳನ್ನು ಹೊಂದಿರಬೇಕು.'
+				message_text: 'ಹೆಚ್ಚೆಂದರೆ {{customInfo.limit}} ಐಟಂಗಳನ್ನು ಹೊಂದಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_LENGTH',
-				message_text:
-					'ನಿಖರವಾಗಿ {{customInfo.limit}} ಐಟಂಗಳನ್ನು ಹೊಂದಿರಬೇಕು.'
+				message_text: 'ನಿಖರವಾಗಿ {{customInfo.limit}} ಐಟಂಗಳನ್ನು ಹೊಂದಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_UNIQUE',
@@ -389,33 +428,27 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_MAX',
-				message_text:
-					'ಹೆಚ್ಚೆಂದರೆ {{customInfo.limit}} ಕೀಗಳನ್ನು ಹೊಂದಿರಬೇಕು.'
+				message_text: 'ಹೆಚ್ಚೆಂದರೆ {{customInfo.limit}} ಕೀಗಳನ್ನು ಹೊಂದಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_LENGTH',
-				message_text:
-					'ನಿಖರವಾಗಿ {{customInfo.limit}} ಕೀಗಳನ್ನು ಹೊಂದಿರಬೇಕು.'
+				message_text: 'ನಿಖರವಾಗಿ {{customInfo.limit}} ಕೀಗಳನ್ನು ಹೊಂದಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_AND',
-				message_text:
-					'ಅಗತ್ಯವಿರುವ ಎಲ್ಲಾ ಕ್ಷೇತ್ರಗಳನ್ನು ಒಟ್ಟಿಗೆ ಒಳಗೊಂಡಿರಬೇಕು.'
+				message_text: 'ಅಗತ್ಯವಿರುವ ಎಲ್ಲಾ ಕ್ಷೇತ್ರಗಳನ್ನು ಒಟ್ಟಿಗೆ ಒಳಗೊಂಡಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_OR',
-				message_text:
-					'ನಿರ್ದಿಷ್ಟಪಡಿಸಿದ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದನ್ನಾದರೂ ಹೊಂದಿರಬೇಕು.'
+				message_text: 'ನಿರ್ದಿಷ್ಟಪಡಿಸಿದ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದನ್ನಾದರೂ ಹೊಂದಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_XOR',
-				message_text:
-					'ನಿರ್ದಿಷ್ಟಪಡಿಸಿದ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ಒಂದನ್ನು ಮಾತ್ರ ಒಳಗೊಂಡಿರಬೇಕು.'
+				message_text: 'ನಿರ್ದಿಷ್ಟಪಡಿಸಿದ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ಒಂದನ್ನು ಮಾತ್ರ ಒಳಗೊಂಡಿರಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_OXOR',
-				message_text:
-					'ನಿರ್ದಿಷ್ಟಪಡಿಸಿದ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಒಳಗೊಂಡಿರಬಾರದು.'
+				message_text: 'ನಿರ್ದಿಷ್ಟಪಡಿಸಿದ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಒಳಗೊಂಡಿರಬಾರದು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_WITH',
@@ -447,8 +480,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::FUNCTION_ARITY',
-				message_text:
-					'ನಿಖರವಾಗಿ {{customInfo.n}} ವಾದಗಳನ್ನು ಒಪ್ಪಿಕೊಳ್ಳಬೇಕು.'
+				message_text: 'ನಿಖರವಾಗಿ {{customInfo.n}} ವಾದಗಳನ್ನು ಒಪ್ಪಿಕೊಳ್ಳಬೇಕು.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::LINK_REF',
@@ -588,7 +620,10 @@ const insertSystemMessageMasterData =
 			updated_at: now
 		}));
 
-		await knex('system_message_by_locale').insert(localizedMessages);
+		await knex('system_message_by_locale')
+			.insert(localizedMessages)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

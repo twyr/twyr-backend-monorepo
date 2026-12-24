@@ -7,6 +7,7 @@
  *
  * @ignore
  */
+import http from 'node:http';
 import safeJsonStringify from 'safe-json-stringify';
 
 import { Mutex } from 'async-mutex';
@@ -15,6 +16,25 @@ import { EVASBaseRepository } from '@twyr/framework-classes';
 import { EVASBaseFactory } from '@twyr/framework-classes';
 
 import ModelFactory from './audit-trail-model.js';
+
+// Never forward arbitrary metadata, messages, or stack text to either sink.
+function identifier(value) {
+	if (typeof value === 'number' && Number.isFinite(value)) return value;
+	if (typeof value === 'string' && /^[a-zA-Z0-9_.:-]{1,128}$/u.test(value))
+		return value;
+}
+
+function errorSummary(error, depth = 0) {
+	if (typeof error === 'boolean') return error;
+	if (!error || depth >= 8) return undefined;
+	return {
+		code: identifier(error.code),
+		cause: errorSummary(error.cause, depth + 1),
+		errors: Array.isArray(error.errors)
+			? error.errors.map((child) => errorSummary(child, depth + 1))
+			: undefined
+	};
+}
 
 /**
  * @category REST API Server/Repositories/Runtime
@@ -104,20 +124,22 @@ class Audit extends EVASBaseRepository {
 	 *
 	 * @param {object} auditData - The data to be sent for future auditing.
 	 *
-	 * @returns {null} Nothing.
+	 * @returns {Promise<void>} Resolves after the enabled audit sinks finish.
 	 *
 	 * @description
-	 * Logs the cleaned audit payload and starts MongoDB persistence when enabled.
+	 * Publishes only selected metadata to debug logging and MongoDB.
 	 */
 	async publish(auditData) {
-		// Step 1: Clean confidential and empty fields from the audit payload.
 		const auditPayload = this.#cleanBeforePublish(auditData);
-
-		// Step 2: Log the cleaned payload before checking whether persistence is enabled.
-		const logger = await this.iocContainer.resolve('Logger');
-		logger.debug(
-			`Audit Payload: ${safeJsonStringify(auditPayload, undefined, '\t')}\n`
-		);
+		// A failed debug sink must not prevent an enabled database write.
+		try {
+			const logger = await this.iocContainer.resolve('Logger');
+			await logger.debug(
+				`Audit Payload: ${safeJsonStringify(auditPayload, undefined, '\t')}\n`
+			);
+		} catch {
+			console.error('Audit debug logging failed');
+		}
 		if (!this.#auditEnabled) return;
 
 		// Step 3: Convert timestamps for database persistence.
@@ -132,8 +154,8 @@ class Audit extends EVASBaseRepository {
 
 		const userAuditTrailModel = new UserAuditTrailModel(auditPayload);
 
-		// Step 5: Start saving the audit document without waiting for completion
-		userAuditTrailModel.save();
+		// Let the publishing caller observe persistence failures.
+		await userAuditTrailModel.save();
 
 		// TODO: Send to an actual Audit Server
 		// The "actual" audit server should take care of
@@ -165,7 +187,7 @@ class Audit extends EVASBaseRepository {
 
 	// #region Private Methods
 	/**
-	 * Removes empty fields and masks confidential values before persisting audit data.
+	 * Builds an independent record shared by the debug and database sinks.
 	 *
 	 * @category REST API Server/Repositories/Runtime
 	 * @subcategory Audit
@@ -177,39 +199,41 @@ class Audit extends EVASBaseRepository {
 	 * @name #cleanBeforePublish
 	 *
 	 * @param {object} auditPayload - Audit payload to sanitize.
-	 * @returns {object|undefined} The sanitized payload, or `undefined` if nothing remains.
+	 * @returns {object} The sanitized payload.
 	 */
 	#cleanBeforePublish(auditPayload) {
-		if (!auditPayload) return;
-
-		// Step 1: Recursively remove falsy entries and mask confidential fields.
-		const confidentialKeyList = ['password', 'image', 'random'];
-
-		const keys = Object.keys(auditPayload);
-		for (const key of keys) {
-			if (!auditPayload[key]) {
-				delete auditPayload[key];
-				continue;
-			}
-
-			if (confidentialKeyList.includes(key)) {
-				auditPayload[key] = '********';
-				continue;
-			}
-
-			if (typeof auditPayload[key] === 'object') {
-				auditPayload[key] = this.#cleanBeforePublish(auditPayload[key]);
-
-				if (!auditPayload[key]) {
-					delete auditPayload[key];
-					continue;
-				}
-			}
-		}
-
-		// Step 2: Omit objects left empty after cleaning.
-		if (!Object.keys(auditPayload).length) return;
-		return auditPayload;
+		const request = auditPayload['request-meta'];
+		const status = auditPayload['response-meta']?.status?.code;
+		const route = request?.route;
+		return {
+			id: identifier(auditPayload.id),
+			start_time: Number.isFinite(auditPayload.start_time)
+				? auditPayload.start_time
+				: undefined,
+			end_time: Number.isFinite(auditPayload.end_time)
+				? auditPayload.end_time
+				: undefined,
+			duration_in_ms: Number.isFinite(auditPayload.duration_in_ms)
+				? auditPayload.duration_in_ms
+				: undefined,
+			user: {
+				id: identifier(auditPayload.user?.id),
+				role: identifier(auditPayload.user?.role)
+			},
+			'request-meta': {
+				method: identifier(request?.method),
+				url:
+					typeof route === 'string'
+						? route.split(/[?#]/u, 1)[0]
+						: undefined
+			},
+			'response-meta': {
+				status: Number.isInteger(status)
+					? { code: status, message: http.STATUS_CODES[status] }
+					: undefined
+			},
+			error: errorSummary(auditPayload.error)
+		};
 	}
 	// #endregion
 

@@ -205,6 +205,176 @@ describe('JSON:API surface boundaries', function () {
 	}
 
 	for (const domain of domains) {
+		describe(`${domain.name} domain failures`, function () {
+			const namespace = domain.name.toUpperCase();
+
+			async function checkFailure(operation, code, category, status) {
+				const { AppError } = await import('@twyr/framework-classes');
+				const { createErrorLogMiddleware } =
+					await import('../source/ingress_surfaces/rest_api/koa-middlewares/error-log.js');
+				const handler = createErrorLogMiddleware({
+					iocContainer: {
+						resolve: () => ({
+							translate: (key) =>
+								category === 'INTERNAL'
+									? key
+									: 'Localized ' + key
+						})
+					}
+				});
+				const ctx = { state: {}, query: {}, set() {} };
+				const key = namespace + '::' + code;
+				await assert.rejects(handler(ctx, operation), (error) => {
+					assert.ok(error instanceof AppError);
+					assert.equal(error.code, 'EVASERVER::' + key);
+					assert.equal(error.category, category);
+					return true;
+				});
+				assert.equal(ctx.status, status);
+				assert.equal(ctx.body.statusCode, status);
+				if (category === 'INTERNAL')
+					assert.match(ctx.body.message, /something went wrong/i);
+				else assert.equal(ctx.body.message, 'Localized ' + key);
+			}
+
+			it('distinguishes a missing session from an unauthorized role', async function () {
+				const { UserBaseSurface, SystemAdminBaseSurface } =
+					await import(
+						`../source/domains/${domain.name}/base_classes/surface.js`
+					);
+				const surface = artifactFor(
+					UserBaseSurface ?? SystemAdminBaseSurface,
+					{}
+				);
+				const check = await surface._rbac('registered');
+				let calls = 0;
+				const next = () => {
+					calls++;
+				};
+				await checkFailure(
+					() => check({ state: {} }, next),
+					'SESSION_MANAGER::NO_ACTIVE_SESSION',
+					'UNAUTHENTICATED',
+					401
+				);
+				await checkFailure(
+					() => check({ state: { user: { role: 'other' } } }, next),
+					'SESSION_MANAGER::AUTHORIZATION_FAILURE',
+					'FORBIDDEN',
+					403
+				);
+				assert.equal(calls, 0);
+				await check({ state: { user: { role: domain.type } } }, next);
+				assert.equal(calls, 1);
+			});
+
+			it('rejects a second login before authentication', async function () {
+				const routes = await surfaceFor(
+					domain,
+					'main',
+					'command',
+					{},
+					'session_manager'
+				);
+				const login = routes.find((route) => route.path === '/login');
+				await checkFailure(
+					() => login.handler({ isAuthenticated: () => true }),
+					'SESSION_MANAGER::EXISTING_ACTIVE_SESSION',
+					'FORBIDDEN',
+					403
+				);
+			});
+
+			it('rejects updates and deletes of unowned entities before writing', async function () {
+				const { middleware } = await middlewareFor(
+					domain,
+					'contacts',
+					{}
+				);
+				const model = modelFor(null);
+				middleware._getModelsFromDomain = async () => model;
+				const input = {
+					user: { id: userId },
+					payload: { id: entityId },
+					entityId
+				};
+				for (const operation of [
+					() => middleware._updateUserEntity(input),
+					() => middleware._deleteUserEntity(input)
+				]) {
+					await checkFailure(
+						operation,
+						'PROFILE::INSUFFICIENT_PERMISSIONS',
+						'FORBIDDEN',
+						403
+					);
+				}
+				assert.deepEqual(model.writes, []);
+			});
+
+			it('classifies profile creation failures before writing', async function () {
+				const { middleware, handlers } = await middlewareFor(
+					domain,
+					'basics',
+					{
+						iocContainer: { resolve: () => ({ get: () => '1234' }) }
+					}
+				);
+				const model = modelFor(null, [
+					{ id: userId },
+					undefined,
+					undefined
+				]);
+				middleware._getModelsFromDomain = async (models) =>
+					models.map(() => model);
+				const create = (otp) =>
+					handlers.get('CREATE')({ data: { otp }, locale: 'en-IN' });
+				if (domain.name === 'users') {
+					await checkFailure(
+						() => create('0000'),
+						'PROFILE::INVALID_OTP',
+						'UNAUTHENTICATED',
+						401
+					);
+				}
+				await checkFailure(
+					() => create('1234'),
+					'PROFILE::' + domain.type.toUpperCase() + '_ALREADY_EXISTS',
+					'CONFLICT',
+					409
+				);
+				await checkFailure(
+					() => create('1234'),
+					'PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
+					'INTERNAL',
+					500
+				);
+				assert.deepEqual(model.writes, []);
+			});
+
+			it('propagates a repository exception unchanged', async function () {
+				const { middleware, handlers } = await middlewareFor(
+					domain,
+					'basics',
+					{
+						iocContainer: { resolve: () => ({ get: () => '1234' }) }
+					}
+				);
+				const failure = new Error('repository failed');
+				const model = {
+					query() {
+						throw failure;
+					}
+				};
+				middleware._getModelsFromDomain = async (models) =>
+					models.map(() => model);
+				await assert.rejects(
+					handlers.get('CREATE')({ data: { otp: '1234' } }),
+					(error) => error === failure
+				);
+			});
+		});
+
 		for (const kind of ['main', 'contact', 'locale']) {
 			const type =
 				kind === 'main' ? domain.type : `${domain.type}_${kind}`;

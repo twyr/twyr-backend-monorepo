@@ -112,18 +112,44 @@ const insertSystemMessageMasterData =
 	async function insertSystemMessageMasterData(knex) {
 		const localeId = 'ml-IN'; // Default locale for English messages
 
-		// Step 0: If the data is already in there for this locale, skip...
-		const artifactCount = await knex.raw(
-			`SELECT count(message_id) AS masterdata_count FROM system_message_by_locale WHERE locale_id = ?`,
-			[localeId]
-		);
-		if (Number(artifactCount?.rows?.[0]['masterdata_count'])) return;
-
+		// Insert missing messages even when earlier seeds already populated the catalog.
 		const now = knex.fn.now();
 
 		// Define system messages with their message codes
 		const messages = [
 			// Server-level errors
+			{
+				message_id: 'REST::INVALID_BODY',
+				message_text:
+					'നിങ്ങളുടെ അഭ്യർത്ഥന വായിക്കാൻ കഴിഞ്ഞില്ല. ദയവായി അയച്ച വിവരങ്ങൾ പരിശോധിക്കുക.'
+			},
+			{
+				message_id: 'REST::ROUTE_NOT_FOUND',
+				message_text: 'നിങ്ങൾ ആവശ്യപ്പെട്ട വിവരങ്ങൾ കണ്ടെത്താനായില്ല.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_ALLOWED',
+				message_text: 'തിരഞ്ഞെടുത്ത വിഭവത്തിൽ ഈ പ്രവർത്തനം നടത്താനാകില്ല.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_LOCALE',
+				message_text: 'ഈ ഭാഷ ലഭ്യമല്ല. ദയവായി മറ്റൊരു ഭാഷ തിരഞ്ഞെടുക്കുക.'
+			},
+			{
+				message_id: 'REST::PAYLOAD_TOO_LARGE',
+				message_text:
+					'അയച്ച ഉള്ളടക്കത്തിന്റെ വലുപ്പം വളരെ കൂടുതലാണ്. ദയവായി ഉള്ളടക്കത്തിന്റെ അളവ് കുറച്ച് വീണ്ടും അയയ്ക്കുക.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_MEDIA_TYPE',
+				message_text:
+					'ദയവായി നിങ്ങളുടെ അഭ്യർത്ഥന JSON പോലുള്ള പിന്തുണയ്ക്കുന്ന ഫോർമാറ്റിൽ അയയ്ക്കുക.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_IMPLEMENTED',
+				message_text:
+					'നിങ്ങൾ ആവശ്യപ്പെട്ട പ്രവർത്തനത്തെ ഈ സെർവർ പിന്തുണയ്ക്കുന്നില്ല.'
+			},
 			{
 				message_id: 'UNKNOWN_ERROR',
 				message_text:
@@ -151,6 +177,31 @@ const insertSystemMessageMasterData =
 				message_id: 'INPUT_VALIDATION_ERROR',
 				message_text:
 					'അസാധുവായ ഇൻപുട്ട്. നൽകിയ വിവരങ്ങൾ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::MOBILE_NUMBER',
+				message_text:
+					'മൊബൈൽ നമ്പറിന്റെ തുടക്കത്തിൽ + നൽകുക. തുടർന്ന് രാജ്യ കോഡ് ഉൾപ്പെടെ 12 അക്കങ്ങൾ നൽകുക.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::OTP',
+				message_text: '4 അക്ക സ്ഥിരീകരണ കോഡ് നൽകുക.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::DATE_OF_BIRTH',
+				message_text: 'നിങ്ങളുടെ ജനനത്തീയതി YYYY-MM-DD ഫോർമാറ്റിൽ നൽകുക.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::FIRST_NAME',
+				message_text: 'നിങ്ങളുടെ പേരിന്റെ ആദ്യ ഭാഗം നൽകുക.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::LAST_NAME',
+				message_text: 'നിങ്ങളുടെ പേരിന്റെ അവസാന ഭാഗം നൽകുക.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::REMOVE_FIELD',
+				message_text: 'അഭ്യർത്ഥന അയയ്ക്കുന്നതിന് മുമ്പ് ഈ ഫീൽഡ് നീക്കം ചെയ്യുക.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_REQUIRED',
@@ -194,8 +245,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_ONE',
-				message_text:
-					'അനുവദനീയമായ ബദലുകളിൽ ഒന്നുമായി കൃത്യമായി പൊരുത്തപ്പെടണം.'
+				message_text: 'അനുവദനീയമായ ബദലുകളിൽ ഒന്നുമായി കൃത്യമായി പൊരുത്തപ്പെടണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_BASE',
@@ -238,13 +288,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_HEX',
-				message_text:
-					'സാധുതയുള്ള ഒരു ഹെക്സാഡെസിമൽ സ്ട്രിംഗ് ആയിരിക്കണം.'
+				message_text: 'സാധുതയുള്ള ഒരു ഹെക്സാഡെസിമൽ സ്ട്രിംഗ് ആയിരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_BASE64',
-				message_text:
-					'സാധുതയുള്ള അടിസ്ഥാന64-എൻകോഡ് ചെയ്ത സ്ട്രിംഗ് ആയിരിക്കണം.'
+				message_text: 'സാധുതയുള്ള അടിസ്ഥാന64-എൻകോഡ് ചെയ്ത സ്ട്രിംഗ് ആയിരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_URI',
@@ -310,8 +358,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_MULTIPLE',
-				message_text:
-					'{{customInfo.multiple}} എന്നതിൻ്റെ ഗുണിതമായിരിക്കണം.'
+				message_text: '{{customInfo.multiple}} എന്നതിൻ്റെ ഗുണിതമായിരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_PRECISION',
@@ -385,8 +432,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_UNKNOWN',
-				message_text:
-					'ഒരു അജ്ഞാത ഫീൽഡ് {{customInfo.key}} അടങ്ങിയിരിക്കുന്നു.'
+				message_text: 'ഒരു അജ്ഞാത ഫീൽഡ് {{customInfo.key}} അടങ്ങിയിരിക്കുന്നു.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_MIN',
@@ -395,33 +441,27 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_MAX',
-				message_text:
-					'പരമാവധി {{customInfo.limit}} കീകൾ ഉണ്ടായിരിക്കണം.'
+				message_text: 'പരമാവധി {{customInfo.limit}} കീകൾ ഉണ്ടായിരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_LENGTH',
-				message_text:
-					'കൃത്യമായി {{customInfo.limit}} കീകൾ ഉണ്ടായിരിക്കണം.'
+				message_text: 'കൃത്യമായി {{customInfo.limit}} കീകൾ ഉണ്ടായിരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_AND',
-				message_text:
-					'ആവശ്യമായ എല്ലാ ഫീൽഡുകളും ഒരുമിച്ച് അടങ്ങിയിരിക്കണം.'
+				message_text: 'ആവശ്യമായ എല്ലാ ഫീൽഡുകളും ഒരുമിച്ച് അടങ്ങിയിരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_OR',
-				message_text:
-					'നിർദ്ദിഷ്‌ട ഫീൽഡുകളിൽ ഒരെണ്ണമെങ്കിലും അടങ്ങിയിരിക്കണം.'
+				message_text: 'നിർദ്ദിഷ്‌ട ഫീൽഡുകളിൽ ഒരെണ്ണമെങ്കിലും അടങ്ങിയിരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_XOR',
-				message_text:
-					'നിർദ്ദിഷ്‌ട ഫീൽഡുകളിൽ ഒന്ന് മാത്രം അടങ്ങിയിരിക്കണം.'
+				message_text: 'നിർദ്ദിഷ്‌ട ഫീൽഡുകളിൽ ഒന്ന് മാത്രം അടങ്ങിയിരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_OXOR',
-				message_text:
-					'നിർദ്ദിഷ്ട ഫീൽഡുകളിൽ ഒന്നിൽ കൂടുതൽ അടങ്ങിയിരിക്കരുത്.'
+				message_text: 'നിർദ്ദിഷ്ട ഫീൽഡുകളിൽ ഒന്നിൽ കൂടുതൽ അടങ്ങിയിരിക്കരുത്.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_WITH',
@@ -442,13 +482,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::BINARY_MAX',
-				message_text:
-					'പരമാവധി {{customInfo.limit}} ബൈറ്റുകൾ ആയിരിക്കണം.'
+				message_text: 'പരമാവധി {{customInfo.limit}} ബൈറ്റുകൾ ആയിരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::BINARY_LENGTH',
-				message_text:
-					'കൃത്യമായി {{customInfo.limit}} ബൈറ്റുകൾ ആയിരിക്കണം.'
+				message_text: 'കൃത്യമായി {{customInfo.limit}} ബൈറ്റുകൾ ആയിരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::FUNCTION_BASE',
@@ -456,8 +494,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::FUNCTION_ARITY',
-				message_text:
-					'കൃത്യമായി {{customInfo.n}} ആർഗ്യുമെൻ്റുകൾ സ്വീകരിക്കണം.'
+				message_text: 'കൃത്യമായി {{customInfo.n}} ആർഗ്യുമെൻ്റുകൾ സ്വീകരിക്കണം.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::LINK_REF',
@@ -597,7 +634,10 @@ const insertSystemMessageMasterData =
 			updated_at: now
 		}));
 
-		await knex('system_message_by_locale').insert(localizedMessages);
+		await knex('system_message_by_locale')
+			.insert(localizedMessages)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

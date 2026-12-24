@@ -112,18 +112,42 @@ const insertSystemMessageMasterData =
 	async function insertSystemMessageMasterData(knex) {
 		const localeId = 'te-IN'; // Default locale for English messages
 
-		// Step 0: If the data is already in there for this locale, skip...
-		const artifactCount = await knex.raw(
-			`SELECT count(message_id) AS masterdata_count FROM system_message_by_locale WHERE locale_id = ?`,
-			[localeId]
-		);
-		if (Number(artifactCount?.rows?.[0]['masterdata_count'])) return;
-
+		// Insert missing messages even when earlier seeds already populated the catalog.
 		const now = knex.fn.now();
 
 		// Define system messages with their message codes
 		const messages = [
 			// Server-level errors
+			{
+				message_id: 'REST::INVALID_BODY',
+				message_text:
+					'మీ అభ్యర్థనను చదవలేకపోయాము. దయచేసి మీరు పంపిన సమాచారాన్ని తనిఖీ చేయండి.'
+			},
+			{
+				message_id: 'REST::ROUTE_NOT_FOUND',
+				message_text: 'మీరు కోరిన సమాచారం మాకు దొరకలేదు.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_ALLOWED',
+				message_text: 'ఎంచుకున్న వనరుపై ఈ చర్యను చేయలేరు.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_LOCALE',
+				message_text: 'ఈ భాష అందుబాటులో లేదు. దయచేసి వేరే భాషను ఎంచుకోండి.'
+			},
+			{
+				message_id: 'REST::PAYLOAD_TOO_LARGE',
+				message_text:
+					'మీరు పంపిన కంటెంట్ పరిమాణం చాలా ఎక్కువగా ఉంది. దయచేసి పరిమాణాన్ని తగ్గించి మళ్లీ పంపండి.'
+			},
+			{
+				message_id: 'REST::UNSUPPORTED_MEDIA_TYPE',
+				message_text: 'దయచేసి మీ అభ్యర్థనను JSON వంటి మద్దతు ఉన్న ఫార్మాట్‌లో పంపండి.'
+			},
+			{
+				message_id: 'REST::METHOD_NOT_IMPLEMENTED',
+				message_text: 'మీరు కోరిన చర్యకు ఈ సర్వర్ మద్దతు ఇవ్వదు.'
+			},
 			{
 				message_id: 'UNKNOWN_ERROR',
 				message_text:
@@ -151,6 +175,31 @@ const insertSystemMessageMasterData =
 				message_id: 'INPUT_VALIDATION_ERROR',
 				message_text:
 					'చెల్లని ఇన్‌పుట్. దయచేసి సమర్పించిన డేటాను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::MOBILE_NUMBER',
+				message_text:
+					'మొబైల్ నంబర్ ప్రారంభంలో + గుర్తును నమోదు చేసి, ఆ తర్వాత దేశ కోడ్‌తో సహా 12 అంకెలను నమోదు చేయండి.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::OTP',
+				message_text: '4 అంకెల ధృవీకరణ కోడ్‌ను నమోదు చేయండి.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::DATE_OF_BIRTH',
+				message_text: 'మీ పుట్టిన తేదీని YYYY-MM-DD ఫార్మాట్‌లో నమోదు చేయండి.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::FIRST_NAME',
+				message_text: 'మీ మొదటి పేరును నమోదు చేయండి.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::LAST_NAME',
+				message_text: 'మీ చివరి పేరును నమోదు చేయండి.'
+			},
+			{
+				message_id: 'VALIDATION_ERROR::REMOVE_FIELD',
+				message_text: 'అభ్యర్థన పంపే ముందు ఈ ఫీల్డ్‌ను తొలగించండి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ANY_REQUIRED',
@@ -182,8 +231,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_TYPES',
-				message_text:
-					'తప్పనిసరిగా అనుమతించబడిన రకాల్లో ఒకటి అయి ఉండాలి.'
+				message_text: 'తప్పనిసరిగా అనుమతించబడిన రకాల్లో ఒకటి అయి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_ANY',
@@ -195,8 +243,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ALTERNATIVES_ONE',
-				message_text:
-					'అనుమతించబడిన ప్రత్యామ్నాయాలలో ఒకదానితో ఖచ్చితంగా సరిపోలాలి.'
+				message_text: 'అనుమతించబడిన ప్రత్యామ్నాయాలలో ఒకదానితో ఖచ్చితంగా సరిపోలాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_BASE',
@@ -217,8 +264,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_LENGTH',
-				message_text:
-					'ఖచ్చితంగా {{customInfo.limit}} అక్షరాల పొడవు ఉండాలి.'
+				message_text: 'ఖచ్చితంగా {{customInfo.limit}} అక్షరాల పొడవు ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_ALPHANUM',
@@ -226,8 +272,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_EMAIL',
-				message_text:
-					'తప్పక చెల్లుబాటు అయ్యే ఇమెయిల్ చిరునామా అయి ఉండాలి.'
+				message_text: 'తప్పక చెల్లుబాటు అయ్యే ఇమెయిల్ చిరునామా అయి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_PATTERN_BASE',
@@ -235,18 +280,15 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_GUID',
-				message_text:
-					'తప్పనిసరిగా చెల్లుబాటు అయ్యే GUID/UUID అయి ఉండాలి.'
+				message_text: 'తప్పనిసరిగా చెల్లుబాటు అయ్యే GUID/UUID అయి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_HEX',
-				message_text:
-					'తప్పనిసరిగా చెల్లుబాటు అయ్యే హెక్సాడెసిమల్ స్ట్రింగ్ అయి ఉండాలి.'
+				message_text: 'తప్పనిసరిగా చెల్లుబాటు అయ్యే హెక్సాడెసిమల్ స్ట్రింగ్ అయి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_BASE64',
-				message_text:
-					'తప్పక చెల్లుబాటు అయ్యే బేస్64-ఎన్‌కోడ్ స్ట్రింగ్ అయి ఉండాలి.'
+				message_text: 'తప్పక చెల్లుబాటు అయ్యే బేస్64-ఎన్‌కోడ్ స్ట్రింగ్ అయి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_URI',
@@ -258,13 +300,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_DOMAIN',
-				message_text:
-					'తప్పనిసరిగా చెల్లుబాటు అయ్యే డొమైన్ పేరు అయి ఉండాలి.'
+				message_text: 'తప్పనిసరిగా చెల్లుబాటు అయ్యే డొమైన్ పేరు అయి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_IP',
-				message_text:
-					'తప్పనిసరిగా చెల్లుబాటు అయ్యే IP చిరునామా అయి ఉండాలి.'
+				message_text: 'తప్పనిసరిగా చెల్లుబాటు అయ్యే IP చిరునామా అయి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::STRING_LOWERCASE',
@@ -298,13 +338,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_GREATER',
-				message_text:
-					'తప్పనిసరిగా {{customInfo.limit}} కంటే ఎక్కువగా ఉండాలి.'
+				message_text: 'తప్పనిసరిగా {{customInfo.limit}} కంటే ఎక్కువగా ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_LESS',
-				message_text:
-					'తప్పనిసరిగా {{customInfo.limit}} కంటే తక్కువగా ఉండాలి.'
+				message_text: 'తప్పనిసరిగా {{customInfo.limit}} కంటే తక్కువగా ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_POSITIVE',
@@ -316,8 +354,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_MULTIPLE',
-				message_text:
-					'తప్పనిసరిగా {{customInfo.multiple}} యొక్క బహుళంగా ఉండాలి.'
+				message_text: 'తప్పనిసరిగా {{customInfo.multiple}} యొక్క బహుళంగా ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::NUMBER_PRECISION',
@@ -338,8 +375,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::DATE_MIN',
-				message_text:
-					'తప్పనిసరిగా {{customInfo.limit}}లో లేదా తర్వాత ఉండాలి.'
+				message_text: 'తప్పనిసరిగా {{customInfo.limit}}లో లేదా తర్వాత ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::DATE_MAX',
@@ -352,8 +388,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::DATE_LESS',
-				message_text:
-					'తప్పనిసరిగా {{customInfo.limit}} కంటే ముందు ఉండాలి.'
+				message_text: 'తప్పనిసరిగా {{customInfo.limit}} కంటే ముందు ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_BASE',
@@ -366,13 +401,11 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_MAX',
-				message_text:
-					'గరిష్టంగా {{customInfo.limit}} అంశాలను కలిగి ఉండాలి.'
+				message_text: 'గరిష్టంగా {{customInfo.limit}} అంశాలను కలిగి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_LENGTH',
-				message_text:
-					'ఖచ్చితంగా {{customInfo.limit}} అంశాలను కలిగి ఉండాలి.'
+				message_text: 'ఖచ్చితంగా {{customInfo.limit}} అంశాలను కలిగి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_UNIQUE',
@@ -384,8 +417,7 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::ARRAY_HAS',
-				message_text:
-					'తప్పనిసరిగా కనీసం ఒక అవసరమైన వస్తువును కలిగి ఉండాలి.'
+				message_text: 'తప్పనిసరిగా కనీసం ఒక అవసరమైన వస్తువును కలిగి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_BASE',
@@ -401,28 +433,23 @@ const insertSystemMessageMasterData =
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_MAX',
-				message_text:
-					'గరిష్టంగా {{customInfo.limit}} కీలను కలిగి ఉండాలి.'
+				message_text: 'గరిష్టంగా {{customInfo.limit}} కీలను కలిగి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_LENGTH',
-				message_text:
-					'ఖచ్చితంగా {{customInfo.limit}} కీలను కలిగి ఉండాలి.'
+				message_text: 'ఖచ్చితంగా {{customInfo.limit}} కీలను కలిగి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_AND',
-				message_text:
-					'తప్పనిసరిగా అన్ని అవసరమైన ఫీల్డ్‌లను కలిగి ఉండాలి.'
+				message_text: 'తప్పనిసరిగా అన్ని అవసరమైన ఫీల్డ్‌లను కలిగి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_OR',
-				message_text:
-					'తప్పనిసరిగా పేర్కొన్న ఫీల్డ్‌లలో కనీసం ఒకదానిని కలిగి ఉండాలి.'
+				message_text: 'తప్పనిసరిగా పేర్కొన్న ఫీల్డ్‌లలో కనీసం ఒకదానిని కలిగి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_XOR',
-				message_text:
-					'తప్పనిసరిగా పేర్కొన్న ఫీల్డ్‌లలో ఒకదాన్ని మాత్రమే కలిగి ఉండాలి.'
+				message_text: 'తప్పనిసరిగా పేర్కొన్న ఫీల్డ్‌లలో ఒకదాన్ని మాత్రమే కలిగి ఉండాలి.'
 			},
 			{
 				message_id: 'VALIDATION_ERROR::OBJECT_OXOR',
@@ -598,7 +625,10 @@ const insertSystemMessageMasterData =
 			updated_at: now
 		}));
 
-		await knex('system_message_by_locale').insert(localizedMessages);
+		await knex('system_message_by_locale')
+			.insert(localizedMessages)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {

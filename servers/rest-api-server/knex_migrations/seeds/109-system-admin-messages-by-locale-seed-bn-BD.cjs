@@ -3,14 +3,6 @@
 const insertSystemAdminMessagesByLocale =
 	async function insertSystemAdminMessagesByLocale(knex) {
 		const localeId = 'bn-BD';
-		const firstMessageId = 'SYSTEM_ADMIN::SESSION_MANAGER::OTP_MESSAGE_SMS';
-
-		const existingMessage = await knex.raw(
-			`SELECT message_id FROM system_message_by_locale WHERE locale_id = ? AND message_id = ?`,
-			[localeId, firstMessageId]
-		);
-		if (existingMessage?.rows?.[0]?.['message_id']) return;
-
 		const now = knex.fn.now();
 		const messages = [
 			{
@@ -31,13 +23,11 @@ const insertSystemAdminMessagesByLocale =
 			{
 				message_id:
 					'SYSTEM_ADMIN::SESSION_MANAGER::EXISTING_ACTIVE_SESSION',
-				message_text:
-					'একটি সক্রিয় সিস্টেম অ্যাডমিন সেশন ইতিমধ্যেই রয়েছে।'
+				message_text: 'একটি সক্রিয় সিস্টেম অ্যাডমিন সেশন ইতিমধ্যেই রয়েছে।'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::SESSION_MANAGER::NO_ACTIVE_SESSION',
-				message_text:
-					'কোনো সক্রিয় সিস্টেম অ্যাডমিন সেশন পাওয়া যায়নি।'
+				message_text: 'কোনো সক্রিয় সিস্টেম অ্যাডমিন সেশন পাওয়া যায়নি।'
 			},
 			{
 				message_id:
@@ -62,20 +52,23 @@ const insertSystemAdminMessagesByLocale =
 				message_text: 'অবৈধ লগইন অনুরোধ: এক বা একাধিক বৈশিষ্ট্য অবৈধ।'
 			},
 			{
-				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_id:
+					'SYSTEM_ADMIN::PROFILE::MOBILE_CONTACT_TYPE_NOT_FOUND',
 				message_text:
-					'{{user.mobile_no}} এই কাজটি করার জন্য অনুমোদিত নন।'
+					'প্রোফাইল তৈরি করা যায়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।'
+			},
+			{
+				message_id: 'SYSTEM_ADMIN::PROFILE::INSUFFICIENT_PERMISSIONS',
+				message_text: 'এই কাজটি করার অনুমতি আপনার নেই।'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_OTP',
-				message_text:
-					'{{body.mobile_no}} এর জন্য প্রোফাইল তৈরি করা যায়নি। OTP মেলেনি।'
+				message_text: 'আপনার যাচাইকরণ কোডটি পরীক্ষা করে আবার চেষ্টা করুন।'
 			},
 			{
 				message_id:
 					'SYSTEM_ADMIN::PROFILE::SYSTEM_ADMIN_ALREADY_EXISTS',
-				message_text:
-					'{{body.mobile_no}} এর জন্য প্রোফাইল তৈরি করা যায়নি। এই মোবাইল নম্বরের জন্য ইতিমধ্যেই একজন সিস্টেম অ্যাডমিন রয়েছে।'
+				message_text: 'এই মোবাইল নম্বরে ইতিমধ্যে একটি প্রোফাইল রয়েছে।'
 			},
 			{
 				message_id: 'SYSTEM_ADMIN::PROFILE::INVALID_CREATE_REQUEST',
@@ -117,15 +110,18 @@ const insertSystemAdminMessagesByLocale =
 			}
 		];
 
-		await knex('system_message_by_locale').insert(
-			messages.map((message) => ({
-				message_id: message.message_id,
-				locale_id: localeId,
-				message_text: message.message_text,
-				created_at: now,
-				updated_at: now
-			}))
-		);
+		await knex('system_message_by_locale')
+			.insert(
+				messages.map((message) => ({
+					message_id: message.message_id,
+					locale_id: localeId,
+					message_text: message.message_text,
+					created_at: now,
+					updated_at: now
+				}))
+			)
+			.onConflict(['message_id', 'locale_id'])
+			.ignore();
 	};
 
 exports.seed = async function (knex) {
